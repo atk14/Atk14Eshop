@@ -11,7 +11,7 @@
 			{assign geom $geometry_preview}
 			{assign first_image 0}
 		{/if}
-		{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geom product=null itemClass=$itemClass}
+		{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geom product=null itemClass=$itemClass image_index=$image@iteration}
 	{/foreach}
 
 	</div>

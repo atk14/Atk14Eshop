@@ -1,5 +1,6 @@
 {assign first_image 1}
 {assign products $card->getProducts()}
+{assign var="item_counter" value=0}
 
 <section class="photo-gallery photo-gallery--product product-gallery product-gallery--with-variants">
 
@@ -28,7 +29,8 @@
 				{render partial="gallery/preview" image=$image geometry_detail=$geometry_detail geometry=$geometry_preview}
 				{assign first_image 0}
 			{/if}
-			{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geometry_thumbnail product=$product preview_image_url=$image|img_url:$geometry_preview preview_image_width=$image|img_width:$geometry_preview preview_image_height=$image|img_height:$geometry_preview}
+			{assign var="item_counter" value=$item_counter+1}
+			{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geometry_thumbnail product=$product preview_image_url=$image|img_url:$geometry_preview preview_image_width=$image|img_width:$geometry_preview preview_image_height=$image|img_height:$geometry_preview image_index=$item_counter}
 		{/if}	
 	{/foreach}
 
@@ -38,7 +40,8 @@
 			{render partial="gallery/preview" image=$image geometry_detail=$geometry_detail geometry=$geometry_preview}
 			{assign first_image 0}
 		{/if}
-		{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geometry_thumbnail product=null}
+		{assign var="item_counter" value=$item_counter+1}
+		{render partial="gallery/item" image=$image geometry_detail=$geometry_detail geometry=$geometry_thumbnail product=null image_index=$item_counter}
 	{/foreach}
 
 	</div>
