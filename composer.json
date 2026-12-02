@@ -3,8 +3,8 @@
         "atk14/dbmole-panel": "^1.0",
         "atk14/mail-panel": "^1.0",
         "atk14/templates-panel": "^1.0",
+        "atk14/url-field": "^1.1",
         "atk14/pupiq-client": "^1.14 >=1.14.19",
-        "atk14/url-field": "^1.0",
         "atk14/phone-field": "^1.1 >=1.1.3",
         "atk14/drink-markdown": "^0.8",
         "yarri/essence": "3.5.4.1",
@@ -52,6 +52,6 @@
         "heureka/bank-account-validator": "^1.2"
     },
     "require-dev": {
-        "atk14/tester": "^0.6"
+        "atk14/tester": "^0.6.9"
     }
 }
