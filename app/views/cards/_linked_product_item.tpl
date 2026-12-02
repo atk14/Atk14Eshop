@@ -1,5 +1,6 @@
 {assign starting_price $price_finder->getStartingPrice($c)}
 {assign creators CardCreator::GetMainCreatorsForCard($c)}
+{capture assign=_alt_default}{card_image_alt card=$c creators=$creators}{/capture}
 {if $basket->contains($c)}
 	{assign var="card_class" "card card--sm card--in-basket card--id-{$c->getId()}"}
 {else}
@@ -8,7 +9,7 @@
 {a action="cards/detail" id=$c _class="$card_class"}
 	<div class="card__image">
 		{if $c->getImage()}
-			{!$c->getImage()|pupiq_img:"300x225xcrop":"class='card-img-top'"}
+			{!$c->getImage()|pupiq_img:"300x225xcrop":"class='card-img-top',alt='{$c->getImage()->getName()|default:$_alt_default}'"}
 		{else}
 			<img src="{$public}images/camera.svg" width="300" height="225" title="{t}no image{/t}">
 		{/if}
