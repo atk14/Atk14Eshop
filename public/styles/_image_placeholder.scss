@@ -1,0 +1,18 @@
+.image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 4rem;
+  color: $gray-500;
+  background-color: $gray-200;
+  background-image: linear-gradient(
+    45deg,
+    $gray-400 20%,
+    $gray-200 80%
+  );
+  container-type: inline-size;
+  > .fa, .fas, .far {
+    font-size: 25cqw;
+  }
+}
