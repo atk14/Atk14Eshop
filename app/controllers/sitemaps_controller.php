@@ -62,6 +62,8 @@ class SitemapsController extends ApplicationController{
 			"use_cache" => true,
 		));
 
+		$this->tpl_data["category_ids_with_cards"] = $this->_get_category_ids_with_viewable_cards();
+
 		if($this->is_xml){
 			// There is a special action for exporting the products in XML format
 			$this->tpl_data["cards"] = Card::EmptyFinder();
@@ -136,6 +138,23 @@ class SitemapsController extends ApplicationController{
 		if(!$this->is_xml && $this->action==="detail" && !TEST){
 			$this->_caches_action();
 		}
+	}
+
+	/**
+	 * Returns an associative array (category_id => true) for all categories
+	 * that have at least one visible, non-deleted card anywhere in their branch.
+	 * Uses mv_card_categories which already contains transitive category membership.
+	 */
+	function _get_category_ids_with_viewable_cards(){
+		$ids = $this->dbmole->selectIntoArray("
+			SELECT DISTINCT mv_card_categories.category_id
+			FROM mv_card_categories
+			JOIN cards ON cards.id = mv_card_categories.card_id
+			WHERE
+				cards.visible = 't' AND
+				cards.deleted = 'f'
+		");
+		return array_flip($ids);
 	}
 
 	function _get_card_finder($params = []){
