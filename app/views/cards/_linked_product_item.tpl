@@ -11,7 +11,7 @@
 		{if $c->getImage()}
 			{!$c->getImage()|pupiq_img:"300x225xcrop":"class='card-img-top',alt='{$c->getImage()->getName()|default:$_alt_default}'"}
 		{else}
-			<img src="{$public}images/camera.svg" width="300" height="225" title="{t}no image{/t}">
+			<img src="{$public}images/camera.svg" width="300" height="225" title="{t}no image{/t}" alt="{t}no image{/t}">
 		{/if}
 		<div class="card__flags">
 			{if $starting_price && $starting_price->discounted()}
