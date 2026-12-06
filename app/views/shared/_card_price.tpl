@@ -31,7 +31,7 @@
 						<span class="price--before-discount">{!$price->getOriginalProductPrice()|display_price:$dp_options}</span>
 					{/if}
 					<div class="price--primary">{!$price|display_price:$dp_options}</div>
-					{if !$incl_vat}
+					{if !$incl_vat && $basket->displayInclVatPriceHint()}
 						<div class="price--incl-vat">{!$price|display_price:$dp_incl_vat_options}</div>
 					{/if}
 				</li>
@@ -45,7 +45,7 @@
 			{foreach $distinct_prices as $price}
 				<li>
 					<div class="price--primary">{!$price|display_price:$dp_options}</div>
-					{if !$incl_vat}
+					{if !$incl_vat && $basket->displayInclVatPriceHint()}
 						<div class="price--incl-vat">{!$price|display_price:$dp_incl_vat_options}</div>
 					{/if}
 				</li>
@@ -56,7 +56,7 @@
 		{* there are more than two price on the card *}
 
 		{t price=$starting_price|display_price:$dp_options escape=no}<small>cena od</small><div class="price--primary">%1</div>{/t}
-		{if !$incl_vat}
+		{if !$incl_vat && $basket->displayInclVatPriceHint()}
 			<div class="price--incl-vat">{!$starting_price|display_price:$dp_incl_vat_options}</div>
 		{/if}
 
@@ -71,7 +71,7 @@
 		{/if}
 
 		<div class="price--primary">{!$starting_price|display_price:$dp_options}</div>
-		{if !$incl_vat}
+		{if !$incl_vat && $basket->displayInclVatPriceHint()}
 			<div class="price--incl-vat">{!$starting_price|display_price:$dp_incl_vat_options}</div>
 		{/if}
 

@@ -46,7 +46,9 @@
 								<span class="price--primary">{!$price|display_price:"$dp_options,show_vat_label"}</span>
 							{else}
 								<span class="price--primary">{!$price|display_price:"$dp_options"}</span>
+								{if $basket->displayInclVatPriceHint()}
 								<div class="price--incl-vat">{!$price|display_price:"$currency,show_vat_label"}</div>
+								{/if}
 							{/if}
 						</div>
 					</div>

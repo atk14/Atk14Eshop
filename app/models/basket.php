@@ -1471,6 +1471,15 @@ class Basket extends BasketOrOrder {
 		return !$this->displayPricesWithoutVat();
 	}
 
+	/**
+	 * Whether the supplementary "price incl. VAT" hint may be shown next to the primary (without VAT) price.
+	 */
+	function displayInclVatPriceHint(){
+		// Here is a place for your implementation...
+
+		return true;
+	}
+
 	function getDeliveryCompany(){ return $this->_getDeliveryAddress("delivery_company"); }
 	function getDeliveryAddressStreet(){ return $this->_getDeliveryAddress("delivery_address_street"); }
 	function getDeliveryAddressStreet2(){ return $this->_getDeliveryAddress("delivery_address_street2"); }

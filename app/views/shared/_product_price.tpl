@@ -9,7 +9,7 @@
 	{capture assign=dp_options}{$currency}{if !$incl_vat},without_vat,show_vat_label{/if}{/capture}
 	
 	{!$price|display_price:$dp_options}
-	{if !$incl_vat}
+	{if !$incl_vat && $basket->displayInclVatPriceHint()}
 		<div class="price--incl-vat">{!$price|display_price:"$currency,show_vat_label"}</div>
 	{/if}
 {/if}

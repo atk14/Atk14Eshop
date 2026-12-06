@@ -49,8 +49,16 @@
 							{/if}
 
 							<tr>
-								<th class="table-products__pricetopay">{if $incl_vat}{t}Cena celkem{/t}{else}{t}Cena celkem vč. DPH{/t}{/if}</th>
+								{if $incl_vat}
+								<th class="table-products__pricetopay">{t}Cena celkem{/t}</th>
 								<td class="table-products__pricetopay">{!$basket->getPriceToPay()|display_price:"$currency,summary"}</td>
+								{elseif $basket->displayInclVatPriceHint()}
+								<th class="table-products__pricetopay">{t}Cena celkem vč. DPH{/t}</th>
+								<td class="table-products__pricetopay">{!$basket->getPriceToPay()|display_price:"$currency,summary"}</td>
+								{else}
+								<th class="table-products__pricetopay">{t}Cena celkem bez DPH{/t}</th>
+								<td class="table-products__pricetopay">{!$basket->getPriceToPay(0)|display_price:"$currency,summary"}</td>
+								{/if}
 							</tr>
 						</tbody>
 					</table>
