@@ -2,7 +2,8 @@
 class CreatorField extends ObjectField {
 
 	protected $profile_sign = "👁"; // Eye, https://www.compart.com/en/unicode/U+1F441
-	
+	protected $create_creator_if_not_found = false;
+
 	function __construct($options = []){
 		$options += [
 			"create_creator_if_not_found" => false,

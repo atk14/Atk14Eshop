@@ -1,14 +1,15 @@
 {assign starting_price $price_finder->getStartingPrice($card)}
 {assign creators CardCreator::GetMainCreatorsForCard($card)}
+{capture assign=_alt_default}{card_image_alt card=$card creators=$creators}{/capture}
 {assign var="view_order_button" value=PRODUCT_CAN_BE_ORDERED_FROM_CARD_LIST}
 {if $view_order_button}{assign "price_css" "card-price--sm"}{/if}
 
 {* card image with overlay icons and tags *}
 {capture assign="card_image"}
 {if $card->getImage()}
-			<img {!$card->getImage()|img_attrs:"400x300x#ffffff"} class="card-img-top" alt="{$card->getName()}">
+			<img {!$card->getImage()|img_attrs:"400x300x#ffffff"} class="card-img-top" alt="{$card->getImage()->getName()|default:$_alt_default}">
 		{else}
-			<img src="{$public}dist/images/default_image_400x300.svg" width="400" height="300" title="{t}no image{/t}" alt="{t}no image{/t}" class="card-img-top default-image">
+			{render partial="shared/image_placeholder" width=400 height=300}
 		{/if}
 
 		<div class="card__flags">
