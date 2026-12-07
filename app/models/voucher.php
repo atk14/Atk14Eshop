@@ -145,10 +145,17 @@ class Voucher extends ApplicationModel implements Translatable {
 		return Cache::Get("VatRate",$this->getVatRateId());
 	}
 
-	function getVatPercent(){
-		if($vat_rate = $this->getVatRate()){
-			return $vat_rate->getVatPercent();
-		}
+	/**
+	 *	$voucher->getVatPercent(); // ceska sazba (nebo NULL, viz vyse)
+	 *	$voucher->getVatPercent("DE"); // odpovidajici sazba pro Nemecko
+	 *	$voucher->getVatPercent($basket); // odpovidajici sazba pro zemi daneho basketu/objednavky
+	 */
+	function getVatPercent($country = null){
+		$country = VatRate::ResolveCountry($country);
+		if(!$vat_rate = $this->getVatRate()){ return null; }
+		$vat_percent = $vat_rate->getVatPercent();
+		if(is_null($country)){ return $vat_percent; }
+		return VatRate::GetCorrespondingVatPercentForCountry($vat_percent,$country);
 	}
 
 	/**

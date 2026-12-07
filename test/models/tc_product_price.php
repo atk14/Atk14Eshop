@@ -39,4 +39,74 @@ class TcProductPrice extends TcBase {
 		$this->assertEquals(false,$product_price->discounted());
 		$this->assertEquals(null,$product_price->getProductPriceBeforeDiscount());
 	}
+
+	// [Zahranicni sazby DPH] PriceFinder vytvoreny pro konkretni zemi (viz Basket::getPriceFinder())
+	// vraci ceny s DPH podle sazby teto zeme -- cena bez DPH zustava fixni/nativni.
+	function test_getPrice_forCountry(){
+		$sk_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"SK");
+		$this->assertNotEquals(21.0,$sk_vat_percent);
+
+		$price_finder = PriceFinder::GetInstance($this->users["rambo"],null,null,"SK");
+		$this->assertEquals("SK",$price_finder->getCountry());
+
+		// produkt bez slevy
+		$product_price = $price_finder->getPrice($this->products["mint_tea"],1);
+		$this->assertEquals(21.0,$product_price->getNativeVatPercent());
+		$this->assertEquals($sk_vat_percent,$product_price->getVatPercent());
+		$this->assertEquals(20.0,$product_price->getUnitPrice()); // cena bez DPH -- beze zmeny
+		$this->assertEquals(24.6,$product_price->getUnitPriceInclVat()); // 20 * 1.23
+
+		// produkt se slevou (40 %) -- cena bez DPH zustava fixni, sazba se aplikuje az nad ni
+		// (1.2314 * 1.23 = 1.514628 pred slevou, po 40% slevou 0.908777 -- INTERNAL_PRICE_DECIMALS=6)
+		$product_price = $price_finder->getPrice($this->products["popelin_s_oveckami"],100);
+		$this->assertEquals(0.7388,$product_price->getUnitPrice());
+		$this->assertEquals(0.908777,$product_price->getUnitPriceInclVat());
+		$this->assertEquals(1.2314,$product_price->getUnitPriceBeforeDiscount());
+		$this->assertEquals(1.5146,$product_price->getUnitPriceBeforeDiscountInclVat());
+
+		$product_price_before_discount = $product_price->getProductPriceBeforeDiscount();
+		$this->assertEquals(1.514628,$product_price_before_discount->getUnitPriceInclVat());
+
+		// bez zadane zeme (PriceFinder::GetInstance() beze zmeny) zustava sazba nativni
+		$price_finder_native = PriceFinder::GetInstance($this->users["rambo"]);
+		$this->assertNull($price_finder_native->getCountry());
+		$product_price_native = $price_finder_native->getPrice($this->products["mint_tea"],1);
+		$this->assertEquals(21.0,$product_price_native->getVatPercent());
+		$this->assertEquals(24.2,$product_price_native->getUnitPriceInclVat());
+	}
+
+	/**
+	 * [Zahranicni sazby DPH] Cenik s contains_prices_without_vat=FALSE (tedy "price" v DB uz je
+	 * s DPH, viz pricelist_1 ve fixture pricelists.yml) -- cena bez DPH se z ni dopocita pomoci
+	 * nativni (ceske) sazby a zustava fixni bez ohledu na zemi zakaznika; cena s DPH se pro jinou
+	 * zemi dopocita znovu podle jeji sazby.
+	 */
+	function test_getPrice_withVatIncludedPricelist(){
+		// "green_tea" (21% DPH) nema ve fixture vlastni pricelist_item, pridame si vlastni
+		// testovaci radek s kulatym cislem pro prehlednost: 121,00 s DPH -> 100,00 bez DPH.
+		PricelistItem::CreateNewRecord([
+			"pricelist_id" => 1, // "pricelist_1", contains_prices_without_vat=FALSE
+			"product_id" => $this->products["green_tea"],
+			"price" => 121.00,
+		]);
+		Cache::Clear();
+
+		$sk_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"SK");
+		$this->assertNotEquals(21.0,$sk_vat_percent); // sanity check
+
+		$price_finder_cz = PriceFinder::GetInstance($this->users["rambo"]);
+		$price_finder_sk = PriceFinder::GetInstance($this->users["rambo"],null,null,"SK");
+
+		$price_cz = $price_finder_cz->getPrice($this->products["green_tea"],1);
+		$price_sk = $price_finder_sk->getPrice($this->products["green_tea"],1);
+
+		// cena bez DPH je vzdy 100.0, nezavisi na zemi
+		$this->assertEquals(100.0,$price_cz->getUnitPrice());
+		$this->assertEquals(100.0,$price_sk->getUnitPrice());
+
+		// cena s DPH se ale lisi podle sazby zeme
+		$this->assertEquals(121.0,$price_cz->getUnitPriceInclVat());
+		$this->assertEquals(round(100.0 * (1.0 + $sk_vat_percent / 100.0),4),$price_sk->getUnitPriceInclVat());
+		$this->assertNotEquals($price_cz->getUnitPriceInclVat(),$price_sk->getUnitPriceInclVat());
+	}
 }

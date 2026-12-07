@@ -162,7 +162,7 @@ class Basket extends BasketOrOrder {
 	}
 
 	function getPriceFinder(){
-		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency());
+		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry());
 	}
 
 	function setProductAmount($product,$amount = 1,$options = array()){
@@ -352,6 +352,7 @@ class Basket extends BasketOrOrder {
 		if($options["check_for_free_shipping_campaign_or_voucher"] && $this->freeShipping()){ return 0.0; }
 		if($payment = $this->getPaymentMethod()){
 			$currency = $this->getCurrency();
+			// Cena bez DPH je vzdy nativni (nezavisi na zemi zakaznika), stejne jako u polozek.
 			$price = $payment->getPrice() / $currency->getRate();
 			return $currency->roundPrice($price);
 		}
@@ -941,7 +942,6 @@ class Basket extends BasketOrOrder {
 		$incl_vat = !$without_vat;
 		$decimals = $without_vat ? $currency->getDecimals() : INTERNAL_PRICE_DECIMALS;
 		$delivery_method = $this->getDeliveryMethod();
-		$delivery_country = $this->_getDeliveryCountry();
 		$payment_method = $this->getPaymentMethod();
 
 		$values = $this->toArray();
@@ -982,13 +982,13 @@ class Basket extends BasketOrOrder {
 		$values["delivery_method_data"] = $this->getDeliveryMethodData(["as_json" => true]);
 
 		$delivery_fee_incl_vat = $this->getDeliveryFee($incl_vat,["check_for_free_shipping_campaign_or_voucher" => false]);
-		$delivery_fee_vat_percent = $incl_vat ? $delivery_method->getVatPercent($delivery_country) : 0.0;
+		$delivery_fee_vat_percent = $incl_vat ? $delivery_method->getVatPercent($this) : 0.0;
 		$delivery_fee = $this->_delVat($delivery_fee_incl_vat,$delivery_fee_vat_percent);
 		$values["delivery_fee_incl_vat"] = $delivery_fee_incl_vat;
 		$values["delivery_fee_vat_percent"] = $delivery_fee_vat_percent;
 
 		$payment_fee_incl_vat = $this->getPaymentFee($incl_vat,["check_for_free_shipping_campaign_or_voucher" => false]);
-		$payment_fee_vat_percent = $incl_vat ? $payment_method->getVatPercent() : 0.0;
+		$payment_fee_vat_percent = $incl_vat ? $payment_method->getVatPercent($this) : 0.0;
 		$payment_fee = $this->_delVat($payment_fee_incl_vat,$payment_fee_vat_percent);
 		$values["payment_fee_incl_vat"] = $payment_fee_incl_vat;
 		$values["payment_fee_vat_percent"] = $payment_fee_vat_percent;
@@ -997,6 +997,10 @@ class Basket extends BasketOrOrder {
 		$shipping_fee_incl_vat = $delivery_fee_incl_vat; // Pozor! Zjednoduseni. Tady se neuvazuje poplatek za platbu. Ten byva obvykle 0. A nize by to delalo problem se stanovenim sazby DPH, kdyby byly sazby za dopravu a platbu jine.
 
 		$values["price_to_pay"] = $price_to_pay = $this->getPriceToPay($incl_vat,$price_to_pay_without_rounding);
+
+		// Snapshot sazeb DPH zeme zakaznika, podle ktere byla objednavka vytvorena (viz Order::getVatRatesData()).
+		$vat_rates_data = VatRate::GetVatRatesDataForCountry($this->getVatCountry() ?: DEFAULT_VAT_COUNTRY);
+		$values["vat_rates_data"] = json_encode($vat_rates_data);
 
 		if(!$options["send_notification"]){
 			// Notification delayed
@@ -1011,10 +1015,25 @@ class Basket extends BasketOrOrder {
 		foreach($this->getItems() as $item){
 			$p_price = $item->getProductPrice();
 			$vat_percent = $incl_vat ? $item->getVatPercent() : 0.0;
-			$unit_price_incl_vat = $p_price->getUnitPrice($incl_vat); // pekne zaokrouhlena cena na 2 (resp. 4 u cm) des. mista
-			$unit_price = $this->_delVat($unit_price_incl_vat,$vat_percent); // toto bude zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
-			$unit_price_before_discount_incl_vat = $p_price->getUnitPriceBeforeDiscount($incl_vat); // pekne zaokrouhleno
-			$unit_price_before_discount = $this->_delVat($unit_price_before_discount_incl_vat,$vat_percent); // zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
+
+			if(!$incl_vat || $vat_percent==$item->getNativeVatPercent()){
+				// Nativni (ceske) chovani, beze zmeny.
+				$unit_price_incl_vat = $p_price->getUnitPrice($incl_vat); // pekne zaokrouhlena cena na 2 (resp. 4 u cm) des. mista
+				$unit_price = $this->_delVat($unit_price_incl_vat,$vat_percent); // toto bude zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
+				$unit_price_before_discount_incl_vat = $p_price->getUnitPriceBeforeDiscount($incl_vat); // pekne zaokrouhleno
+				$unit_price_before_discount = $this->_delVat($unit_price_before_discount_incl_vat,$vat_percent); // zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
+			}else{
+				// Zahranicni zakaznik: cena bez DPH zustava fixni -- stejna jako v katalogu --
+				// a cena s DPH se dopocita dopredu podle spravne sazby zeme zakaznika (na rozdil
+				// od Dumlatek, kde naopak zustava fixni cena s DPH a dopocitava se cena bez DPH).
+				$precision = $item->getProduct()->getUnit()->getUnitPriceRoundingPrecision($currency);
+
+				$unit_price = $p_price->getUnitPrice(false);
+				$unit_price_incl_vat = is_null($unit_price) ? null : round($unit_price * (1.0 + $vat_percent / 100.0),$precision);
+
+				$unit_price_before_discount = $p_price->getUnitPriceBeforeDiscount(false);
+				$unit_price_before_discount_incl_vat = is_null($unit_price_before_discount) ? null : round($unit_price_before_discount * (1.0 + $vat_percent / 100.0),$precision);
+			}
 
 			OrderItem::CreateNewRecord([
 				"order_id" => $order,
@@ -1092,7 +1111,7 @@ class Basket extends BasketOrOrder {
 				"order_id" => $order,
 				"voucher_id" => $b_voucher->getVoucherId(),
 				"discount_amount" => $discount_amount,
-				"vat_percent" => $voucher_obj->getVatPercent(), // Koupeny slev. kupon ma DPH 21%, jiny slevovy kupon tady ma NULL.
+				"vat_percent" => $voucher_obj->getVatPercent($incl_vat ? $this : null), // Koupeny slev. kupon ma DPH 21%, jiny slevovy kupon tady ma NULL.
 			]);
 		}
 
@@ -1104,7 +1123,7 @@ class Basket extends BasketOrOrder {
 
 			// gift
 			if($gift_product){
-				$gift_product_vat_percent = $incl_vat ? $gift_product->getVatPercent() : 0.0;
+				$gift_product_vat_percent = $incl_vat ? $gift_product->getVatPercent($this) : 0.0;
 				$gift_order_item = OrderItem::CreateNewRecord([
 					"order_id" => $order,
 					"product_id" => $gift_product,
@@ -1376,6 +1395,19 @@ class Basket extends BasketOrOrder {
 			}
 		}
 		return $country;
+	}
+
+	/**
+	 * Zeme zakaznika pro ucely DPH -- dokud neni znama (typicky u kosiku v regionu EU,
+	 * nez je vyplnena dodaci/fakturacni adresa), vraci NULL.
+	 */
+	function getVatCountry(){
+		$countries = $this->getRegion()->getDeliveryCountries();
+		if(sizeof($countries)==1){
+			// Jedina mozna zeme regionu -- nemusime cekat na vyplneni adresy.
+			return $countries[0];
+		}
+		return $this->_getDeliveryCountry();
 	}
 
 	function getDeliveryMethodData($options = []) {

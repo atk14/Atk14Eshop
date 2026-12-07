@@ -16,7 +16,10 @@ class BasketItem extends BasketOrOrderItem {
 		if(!$p_price->priceExists()){
 			return null;
 		}
-		return round($p_price->getRawUnitPriceInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+		// Dulezite: vzdy nativni (ceska) cena -- BasketOrOrderItem si z ni sam dopocita cenu bez DPH
+		// (ta je vzdy fixni/nativni) a sazbu pro zemi zakaznika aplikuje az nad ni samostatne
+		// (viz BasketOrOrderItem::getUnitPriceInclVat()).
+		return round($p_price->getNativeRawUnitPriceInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
 	}
 
 	protected function _getRawUnitPriceBeforeDiscountInclVat(){
@@ -24,12 +27,16 @@ class BasketItem extends BasketOrOrderItem {
 		if(!$p_price->priceExists()){
 			return null;
 		}
-		return round($p_price->getRawUnitPriceBeforeDiscountInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+		return round($p_price->getNativeRawUnitPriceBeforeDiscountInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+	}
+
+	function getNativeVatPercent(){
+		return $this->getProductPrice()->getNativeVatPercent();
 	}
 
 	function getVatPercent(){
-		$price = $this->getProductPrice();
-		return $price->getVatPercent();
+		// ProductPrice uz pocita se zemi basketu, viz Basket::getPriceFinder().
+		return $this->getProductPrice()->getVatPercent();
 	}
 
 	function getBasket(){

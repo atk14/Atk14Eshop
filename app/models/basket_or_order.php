@@ -82,6 +82,17 @@ class BasketOrOrder extends ApplicationModel {
 	}
 
 	/**
+	 * Zeme zakaznika pro ucely DPH.
+	 *
+	 * U Basket je to aktualni dodaci zeme (muze se jeste menit), u Order je to zeme
+	 * zafixovana pri vytvoreni objednavky (viz Order::getVatRatesData()).
+	 */
+	function getVatCountry(){
+		$class = get_class($this);
+		throw new Exception("$class::getVatCountry() has to be redefined");
+	}
+
+	/**
 	 * Cena za polozky
 	 */
 	function getItemsPrice($incl_vat = false){
@@ -337,7 +348,11 @@ class BasketOrOrder extends ApplicationModel {
 	}
 
 	function _getVatPercentForPriceRounding(){
+		$country = $this->getVatCountry();
 		$default_vat_percent = VatRate::GetDefaultVatRate()->getVatPercent();
+		if(!is_null($country)){
+			$default_vat_percent = VatRate::GetCorrespondingVatPercentForCountry($default_vat_percent,$country);
+		}
 
 		$out = null;
 		foreach($this->getItems() as $item){

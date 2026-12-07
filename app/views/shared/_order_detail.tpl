@@ -91,7 +91,7 @@
 						<td class="table-products__id"><span class="d-none d-lg-inline">{$product->getCatalogId()}</span></td>
 						<td class="table-products__unit-price"><span class="property__key">{t}Jedn. cena{/t}</span> {!0.0|display_price:$currency}</td>
 						{if !$incl_vat}
-						<td class="table-products__vat-percent">{$product->getVatPercent()}</td>
+						<td class="table-products__vat-percent">{$product->getVatPercent($order->getVatCountry())}</td>
 						{/if}
 						<td class="table-products__amount"><span class="property__key">{t}Množství{/t}</span>{$campaign->getGiftAmount()}</td>
 						<td class="table-products__price"><span class="property__key">{t}Celkem{/t}</span>{!0.0|display_price:"$currency"}</td>

@@ -136,11 +136,20 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 		return Cache::Get("VatRate",$this->getVatRateId());
 	}
 
+	/**
+	 *	$delivery_method->getVatPercent(); // ceska sazba
+	 *	$delivery_method->getVatPercent("DE"); // odpovidajici sazba pro Nemecko
+	 *	$delivery_method->getVatPercent($basket); // odpovidajici sazba pro zemi daneho basketu/objednavky
+	 */
 	function getVatPercent($country = null){
+		$country = VatRate::ResolveCountry($country);
 		if($specification = $this->getCountrySpecification($country)){
+			// Rucne nastavena vyjimka pro danou zemi ma prednost pred obecnym mapovanim.
 			return $specification->getVatPercent();
 		}
-		return $this->getVatRate()->getVatPercent();
+		$vat_percent = $this->getVatRate()->getVatPercent();
+		if(is_null($country)){ return $vat_percent; }
+		return VatRate::GetCorrespondingVatPercentForCountry($vat_percent,$country);
 	}
 
 	/**

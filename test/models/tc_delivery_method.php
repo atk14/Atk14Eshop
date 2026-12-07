@@ -4,6 +4,7 @@
  * @fixture stores
  * @fixture delivery_methods
  * @fixture delivery_method_country_specifications
+ * @fixture regions
  */
 class TcDeliveryMethod extends TcBase {
 
@@ -51,6 +52,12 @@ class TcDeliveryMethod extends TcBase {
 		$this->assertEquals(121.0,$dpd->getPriceInclVat("CZ"));
 		$this->assertEquals(100.0,$dpd->getPrice("CZ"));
 		$this->assertEquals(21.0,$dpd->getVatPercent("CZ"));
+
+		// [Zahranicni sazby DPH] misto kodu zeme lze predat rovnou basket (nebo objednavku) --
+		// zeme se zjisti volanim getVatCountry()
+		$sk_basket = Basket::GetDummyBasket($this->regions["SK"]);
+		$this->assertEquals("SK",$sk_basket->getVatCountry());
+		$this->assertEquals($dpd->getVatPercent("SK"),$dpd->getVatPercent($sk_basket));
 
 		$by_agreement = $this->delivery_methods["by_agreement"];
 

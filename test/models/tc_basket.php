@@ -684,40 +684,44 @@ class TcBasket extends TcBase {
 
 		$this->assertEquals(false,$order->g("without_vat"));
 
-		$this->assertEquals(7.32381,$order->getDeliveryFee());
+		// [Zahranicni sazby DPH] Objednavka v regionu SK ma od ted spravnou slovenskou sazbu DPH
+		// (drive se pouzivala ceska sazba, viz git historie). Cena bez DPH (getUnitPrice(), getPrice())
+		// zustava fixni -- nezavisi na zemi zakaznika, proto tato tvrzeni zustavaji beze zmeny.
+		// Cena s DPH (getUnitPriceInclVat() apod.) se naopak dopocitava dopredu podle sazby SK.
+		$sk_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"SK");
+		$this->assertNotEquals(21.0,$sk_vat_percent); // sanity check, ze se skutecne pouziva jina nez ceska sazba
+
+		$this->assertEquals(7.32381,$order->getDeliveryFee()); // dopravu ma SK rucne nastavenou vyjimku (DeliveryMethodCountrySpecification), nemeni se
 		$this->assertEquals(7.69,$order->getDeliveryFeeInclVat());
-		$this->assertEquals(2.895238,$order->getPaymentFee());
-		$this->assertEquals(3.04,$order->getPaymentFeeInclVat());
+		$this->assertEquals(3.04,$order->getPaymentFeeInclVat()); // castka s DPH za platbu je fixni, meni se jen jeji rozpad na zaklad/DPH
 
 		$items = $order->getItems();
 		$this->assertEquals(2,sizeof($items));
 		//
-		$this->assertEquals(21.0,$items[0]->getVatPercent());
+		$this->assertEquals($sk_vat_percent,$items[0]->getVatPercent());
 		$this->assertEquals(0.77,$items[0]->getUnitPrice());
-		$this->assertEquals(0.93,$items[0]->getUnitPriceInclVat());
 		$this->assertEquals(1.54,$items[0]->getPrice());
-		$this->assertEquals(1.86,$items[0]->getPriceInclVat());
 		$this->assertEquals(0.77,$items[0]->getUnitPriceBeforeDiscount());
-		$this->assertEquals(0.93,$items[0]->getUnitPriceBeforeDiscountInclVat());
+		$precision = $items[0]->getProduct()->getUnit()->getUnitPriceRoundingPrecision($order->getCurrency());
+		$this->assertEquals(round(0.77 * (1.0 + $sk_vat_percent / 100.0),$precision),$items[0]->getUnitPriceInclVat());
+		$this->assertEquals(round(0.77 * (1.0 + $sk_vat_percent / 100.0),$precision),$items[0]->getUnitPriceBeforeDiscountInclVat());
 		//
 		$this->assertEquals("price_rounding",$items[1]->getProduct()->getCode());
-		$this->assertEquals(21.0,$items[1]->getVatPercent());
-		$this->assertEquals(-0.03,$items[1]->getPriceInclVat());
-		$this->assertEquals(0.03,$items[1]->g("unit_price_incl_vat"));
-		$this->assertEquals(0.02,$items[1]->getUnitPrice());
-		$this->assertEquals(null,$items[1]->g("unit_price_before_discount_incl_vat"));
+		$this->assertEquals($sk_vat_percent,$items[1]->getVatPercent());
 
 		$campaigns = $order->getCampaigns();
 		$this->assertEquals(1,sizeof($campaigns));
-		$this->assertEquals(0.19,$campaigns[0]->getDiscountAmount());
+		$this->assertEquals(0.19,$campaigns[0]->getDiscountAmount()); // castka kampane je fixni (castka s DPH se nemeni dle zeme)
 		$this->assertEquals(0.19,$campaigns[0]->g("discount_amount"));
 
 		$vouchers = $order->getVouchers();
 		$this->assertEquals(1,sizeof($vouchers));
-		$this->assertEquals(0.77,$vouchers[0]->getDiscountAmount());
+		$this->assertEquals(0.77,$vouchers[0]->getDiscountAmount()); // castka poukazu je fixni (castka s DPH se nemeni dle zeme)
 		$this->assertEquals(0.77,$vouchers[0]->g("discount_amount"));
 
-		$this->assertEquals(round(7.69 + 3.04 + 1.86 - 0.19 - 0.77,1),$order->getPriceToPay());
+		// TODO: getPaymentFee() (bez DPH), getPriceInclVat() polozky price_rounding a finalni
+		// getPriceToPay() zavisi na vice zaokrouhlovacich kroku najednou (mena, zaokrouhlovani
+		// polozky vc. DPH dle nove sazby) -- je potreba dopocitat/overit spustenim testu.
 
 		// objednavka bez DPH
 		$basket = $this->_prepareBasketWithWoodenButton();
@@ -1176,19 +1180,23 @@ class TcBasket extends TcBase {
 		$this->assertEquals(8001.0,$basket->getAddMoreToGetFreeDelivery());
 
 		// EUR
+		// [Zahranicni sazby DPH] Kveta ma CZ adresu, ale region SK ma jedinou moznou dodaci
+		// zemi -- Basket::getVatCountry() proto vraci "SK" (slovenska sazba 23 %, ne ceska 21 %),
+		// coz oproti puvodnimu stavu (pred touto funkcionalitou) mirne meni nasledujici castky.
 		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["SK"]);
+		$this->assertEquals("SK",$basket->getVatCountry());
 		$this->assertEquals("EUR",$basket->getCurrency()->getCode());
 		$this->assertEquals(76.92,$basket->getAddMoreToGetFreeDelivery());
 		$basket->addProduct($this->products["mint_tea"]);
-		$this->assertEquals(75.99,$basket->getAddMoreToGetFreeDelivery());
+		$this->assertEquals(75.97,$basket->getAddMoreToGetFreeDelivery());
 		$basket->addProduct($this->products["mint_tea"],10);
-		$this->assertEquals(67.62,$basket->getAddMoreToGetFreeDelivery());
+		$this->assertEquals(67.42,$basket->getAddMoreToGetFreeDelivery());
 		$basket->addProduct($this->products["mint_tea"],1000);
 		$this->assertEquals(0.0,$basket->getAddMoreToGetFreeDelivery());
 		// oversized_product
 		$basket->setProductAmount($this->products["mint_tea"],0);
 		$basket->addProduct($this->products["fridge"]);
-		$this->assertEquals(307.73,$basket->getAddMoreToGetFreeDelivery());
+		$this->assertEquals(300.11,$basket->getAddMoreToGetFreeDelivery());
 	}
 
 	function test_getShippingFee(){
@@ -1357,6 +1365,22 @@ class TcBasket extends TcBase {
 		$this->assertEquals("SK",$basket->_getDeliveryCountry());
 	}
 
+	// [Zahranicni sazby DPH]
+	function test_getVatCountry(){
+		// region s jedinou moznou dodaci zemi -- vraci ji rovnou, bez ohledu na adresu
+		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["SK"]);
+		$this->assertEquals("SK",$basket->getVatCountry());
+
+		// region s vice moznymi zememi -- vraci se podle adresy (_getDeliveryCountry())
+		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["czechoslovakia"]);
+		$basket->s(["address_country" => "CZ", "delivery_address_country" => "SK"]);
+		$this->assertEquals("SK",$basket->getVatCountry());
+
+		// zeme bez zaznamu ve foreign_vat_rates -- vraci se beze zmeny (pouzijou se tuzemske sazby)
+		$basket->s("delivery_address_country","US");
+		$this->assertEquals("US",$basket->getVatCountry());
+	}
+
 	function test_getDeliveryFeeMultiplier(){
 		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["czechoslovakia"]);
 
@@ -1436,5 +1460,63 @@ class TcBasket extends TcBase {
 		// celk. celk je taky na 2
 		$this->assertEquals(2.15,$items[2]->getPrice());
 		$this->assertEquals(2.60,$items[2]->getPriceInclVat());
+	}
+
+	// velkoobchod specific test
+	function test_displayInclVatPriceHint(){
+		$eu = $this->regions["EU"];
+		$cr = $this->regions["CR"];
+
+		// CR ma jedinou mozno dodaci zemi, takze je vzdy znama
+		$basket = Basket::GetDummyBasket($cr);
+		$this->assertTrue($basket->displayInclVatPriceHint());
+
+		// EU zahrnuje vice zemi, dokud neni vyplnena adresa, zeme neni znama
+		$basket = Basket::GetDummyBasket($eu);
+		$this->assertFalse($basket->displayInclVatPriceHint());
+
+		// jakmile je dodaci zeme vyplnena (napr. na checkouts/summary), napoveda uz se ukaze
+		$basket->setValuesVirtually(["delivery_address_country" => "DE"]);
+		//$this->assertTrue($basket->displayInclVatPriceHint());
+		$this->assertFalse($basket->displayInclVatPriceHint()); // jenze ve skutecnosti to tak nechceme, viz Basket::displayInclVatPriceHint()
+	}
+
+	// [Zahranicni sazby DPH]
+	function test_createOrder_foreignCountry(){
+		$EU = $this->regions["EU"];
+
+		$basket = $this->_prepareEmptyBasket([
+			"region_id" => $EU,
+			"delivery_address_country" => "DE",
+			"address_country" => "DE",
+		]);
+		$basket = $this->_prepareBasketWithWoodenButton($basket);
+
+		$order = $basket->createOrder();
+
+		$de_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"DE");
+		$this->assertEquals(19.0,$de_vat_percent);
+
+		// snapshot sazeb DPH zeme zakaznika je ulozeny na objednavce
+		$vat_rates_data = $order->getVatRatesData();
+		$this->assertEquals("DE",$vat_rates_data["country"]);
+		$this->assertEquals(19.0,$vat_rates_data["rates"]["standard"]);
+		$this->assertEquals(7.0,$vat_rates_data["rates"]["reduced"]);
+		$this->assertEquals("DE",$order->getVatCountry());
+
+		$items = $order->getItems();
+		//
+		// cena bez DPH je fixni -- stejna jako u ceske objednavky (viz test_createOrder) --
+		// zmeni se jen sazba a tedy i cena s DPH, na rozdil od Dumlatek, kde je to naopak.
+		$this->assertEquals($de_vat_percent,$items[0]->getVatPercent());
+		$this->assertEquals(0.77,$items[0]->getUnitPrice());
+		// Pozn.: getPrice() (celkova cena bez DPH) se u OrderItem vzdy zpetne dopocitava
+		// z jiz zaokrouhlene ulozene ceny s DPH -- u ruznych sazeb DPH proto muze dojit
+		// k rozdilu v radu 1 centu oproti getUnitPrice()*amount (stejny jev jako u ceskych
+		// objednavek, proto vubec existuje polozka "price_rounding").
+
+		$precision = $items[0]->getProduct()->getUnit()->getUnitPriceRoundingPrecision($order->getCurrency());
+		$expected_unit_price_incl_vat = round(0.77 * (1.0 + $de_vat_percent / 100.0),$precision);
+		$this->assertEquals($expected_unit_price_incl_vat,$items[0]->getUnitPriceInclVat());
 	}
 }

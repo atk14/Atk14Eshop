@@ -602,6 +602,33 @@ class Order extends BasketOrOrder {
 		return Cache::Get("User",$this->getUpdatedByUserId());
 	}
 
+	/**
+	 * Vrati sazby DPH zeme, podle ktere byla objednavka vytvorena, viz Basket::createOrder().
+	 *
+	 *	$order->getVatRatesData();
+	 *	//	[
+	 *	//		"country" => "DE",
+	 *	//		"rates" => ["standard" => 19.0, "reduced" => 7.0, "second_reduced" => null],
+	 *	//	]
+	 */
+	function getVatRatesData(){
+		$json = $this->g("vat_rates_data");
+		if(!$json){
+			// Starsi objednavky (pred touto funkcionalitou) nemaji ulozeny snapshot -- predpokladame,
+			// ze byly vytvoreny podle ceske sazby.
+			return VatRate::GetVatRatesDataForCountry(DEFAULT_VAT_COUNTRY);
+		}
+		return json_decode($json,true);
+	}
+
+	/**
+	 * Zeme zakaznika pro ucely DPH -- zafixovana pri vytvoreni objednavky, viz getVatRatesData().
+	 */
+	function getVatCountry(){
+		$vat_rates_data = $this->getVatRatesData();
+		return $vat_rates_data["country"];
+	}
+
 	function recalculatePriceToPay(){
 		Cache::Clear();
 

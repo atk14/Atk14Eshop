@@ -93,12 +93,24 @@ class PaymentMethod extends ApplicationModel implements Rankable, Translatable {
 		return Cache::Get("VatRate",$this->getVatRateId());
 	}
 
-	function getVatPercent(){
-		return $this->getVatRate()->getVatPercent();
+	/**
+	 *	$payment_method->getVatPercent(); // ceska sazba
+	 *	$payment_method->getVatPercent("DE"); // odpovidajici sazba pro Nemecko
+	 *	$payment_method->getVatPercent($basket); // odpovidajici sazba pro zemi daneho basketu/objednavky
+	 */
+	function getVatPercent($country = null){
+		$country = VatRate::ResolveCountry($country);
+		$vat_percent = $this->getVatRate()->getVatPercent();
+		if(is_null($country)){ return $vat_percent; }
+		return VatRate::GetCorrespondingVatPercentForCountry($vat_percent,$country);
 	}
 
-	function getPrice(){
-		return ApplicationHelpers::DelVat($this->getPriceInclVat(),$this->getVatPercent());
+	/**
+	 *	$price = $payment_method->getPrice(); // vychozi cena
+	 *	$price = $payment_method->getPrice("DE"); // cena s rozdilnym DPH, ale stejnou castkou vc. DPH
+	 */
+	function getPrice($country = null){
+		return ApplicationHelpers::DelVat($this->getPriceInclVat(),$this->getVatPercent($country));
 	}
 
 	function getDesignatedForTagsLister(){

@@ -227,7 +227,7 @@ class ApplicationBaseController extends Atk14Controller{
 		$this->structured_data = StructuredData\Collector::GetInstance($this);
 
 		$basket = $this->_get_basket();
-		$this->price_finder = $this->tpl_data["price_finder"] = PriceFinder::GetInstance($this->logged_user,$basket->getCurrency());
+		$this->price_finder = $this->tpl_data["price_finder"] = PriceFinder::GetInstance($this->logged_user,$basket->getCurrency(),null,$basket->getVatCountry());
 		PriceFinder::SetCurrentInstance($this->price_finder);
 
 		if($this->_logged_user_required() && !$this->logged_user){
