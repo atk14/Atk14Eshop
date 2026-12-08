@@ -490,15 +490,16 @@ class ApplicationBaseController extends Atk14Controller{
 		if (isset($analytics_tracking_id) || $gtm_container_id) {
 			$this->head_tags->addPreconnect("https://www.googletagmanager.com");
 		}
+		$this->head_tags->addPreconnect("https://fonts.googleapis.com");
+
+		# enable when font from that domain used
+		#$this->head_tags->addLinkTag("preconnect", ["href" => "https://fonts.gstatic.com", "crossorigin"]);
+
 		return;
 		# @note next tags are set in templates for now
 		# meta tags
 		$this->head_tags->addHttpEquiv("content-language", $this->lang);
 		$this->head_tags->setCharsetMeta(DEFAULT_CHARSET);
-
-		# link tags
-		# adding preconnect using alternative shortcut method
-		$this->head_tags->addPreconnect("https://fonts.gstatic.com/");
 
 		$this->head_tags->addLinkTag("preload", ["href" => "/public/dist/webfonts/fa-solid-900.woff2", "as" => "font", "type" => "font/woff2"]);
 		# adding preload using shortcut method
