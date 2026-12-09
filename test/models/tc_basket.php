@@ -1500,4 +1500,51 @@ class TcBasket extends TcBase {
 		$expected_unit_price_incl_vat = round(0.77 * (1.0 + $de_vat_percent / 100.0),$precision);
 		$this->assertEquals($expected_unit_price_incl_vat,$items[0]->getUnitPriceInclVat());
 	}
+
+	function test_getPriceFinder_withoutVat(){
+		$EU = $this->regions["EU"];
+
+		$basket = $this->_prepareEmptyBasket([
+			"region_id" => $EU,
+			"delivery_address_country" => "DE",
+			"address_country" => "DE",
+			"without_vat" => true,
+		]);
+
+		$price_finder = $basket->getPriceFinder();
+		$this->assertTrue($price_finder->withoutVat());
+
+		$price = $price_finder->getPrice($this->products["wooden_button"]);
+		$this->assertEquals(0.0,$price->getVatPercent());
+	}
+
+	function test_createOrder_withoutVat(){
+		$EU = $this->regions["EU"];
+
+		$basket = $this->_prepareEmptyBasket([
+			"region_id" => $EU,
+			"delivery_address_country" => "DE",
+			"address_country" => "DE",
+			"without_vat" => true,
+		]);
+		$basket = $this->_prepareBasketWithWoodenButton($basket);
+
+		$order = $basket->createOrder();
+
+		$this->assertEquals(true,$order->g("without_vat"));
+
+		// snapshot sazeb DPH zeme zakaznika je ulozeny na objednavce nevynulovany, i kdyz se
+		// objednavka zaklada bez DPH -- jde jen o referencni udaj, ne o skutecne uplatnenou sazbu
+		$vat_rates_data = $order->getVatRatesData();
+		$this->assertEquals("DE",$vat_rates_data["country"]);
+		$this->assertEquals(19.0,$vat_rates_data["rates"]["standard"]);
+		$this->assertEquals(7.0,$vat_rates_data["rates"]["reduced"]);
+
+		// ale vsechny polozky objednavky maji nulovou sazbu DPH
+		$items = $order->getItems();
+		foreach($items as $item){
+			$this->assertEquals(0.0,$item->getVatPercent());
+			$this->assertEquals($item->getUnitPrice(),$item->getUnitPriceInclVat());
+		}
+	}
 }

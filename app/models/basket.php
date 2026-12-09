@@ -99,6 +99,12 @@ class Basket extends BasketOrOrder {
 		return Cache::Get("Region",$this->getRegionId());
 	}
 
+	function withoutVat(){
+		// Here is a place for your implementation...
+
+		return $this->g("without_vat");
+	}
+
 	/**
 	 * Nastavi do kosiku dany region
 	 *
@@ -162,7 +168,7 @@ class Basket extends BasketOrOrder {
 	}
 
 	function getPriceFinder(){
-		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry());
+		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry(),$this->withoutVat());
 	}
 
 	function setProductAmount($product,$amount = 1,$options = array()){
@@ -931,7 +937,7 @@ class Basket extends BasketOrOrder {
 	 */
 	function createOrder($options = []){
 		$options += [
-			"without_vat" => false,
+			"without_vat" => $this->withoutVat(),
 			"send_notification" => true,
 			"mailer" => null,
 		];

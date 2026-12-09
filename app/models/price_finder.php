@@ -7,6 +7,7 @@ class PriceFinder {
 	protected $currency;
 	protected $current_date;
 	protected $country;
+	protected $without_vat;
 	protected $pricelist;
 	protected $base_pricelist;
 	protected $special_pricelists;
@@ -20,8 +21,11 @@ class PriceFinder {
 	 * $country (kod zeme, napr. "DE") je nepovinny -- kdyz je zadan, ProductPrice vracena
 	 * z getPrice()/getBasePrice() pocita castky s DPH podle sazby teto zeme (viz
 	 * ProductPrice::getVatPercent()), misto tuzemske (ceske).
+	 *
+	 * $without_vat je nepovinny -- kdyz je TRUE, ProductPrice vracena z getPrice()/getBasePrice()
+	 * pocita s nulovou sazbou DPH (viz ProductPrice::getVatPercent()), bez ohledu na $country.
 	 */
-	protected function __construct($user = null,$currency = null,$current_date = null,$country = null){
+	protected function __construct($user = null,$currency = null,$current_date = null,$country = null,$without_vat = false){
 		if(!$user){
 			$user = User::GetAnonymousUser();
 		}
@@ -40,6 +44,7 @@ class PriceFinder {
 		$this->currency = $currency;
 		$this->current_date = $current_date;
 		$this->country = $country;
+		$this->without_vat = !!$without_vat;
 		$this->priceData = new CacheSomething([$this, 'getPriceDataFor'], 'Product');
 	}
 
@@ -47,12 +52,18 @@ class PriceFinder {
 		return $this->country;
 	}
 
+	function withoutVat(){
+		return $this->without_vat;
+	}
+
 	static function GetInstance(){
 		$args = func_get_args();
 		$instance_key = self::_ArgsToInstanceKey($args);
 		if( !key_exists($instance_key, self::$PriceFinders) ) {
 			// ReflectionClass cannot be used here, because the __construct is protected
-			if(sizeof($args)>=4){
+			if(sizeof($args)>=5){
+				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3],$args[4]);
+			}elseif(sizeof($args)==4){
 				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3]);
 			}elseif(sizeof($args)==3){
 				$instance = new PriceFinder($args[0],$args[1],$args[2]);

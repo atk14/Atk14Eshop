@@ -61,8 +61,12 @@ class ProductPrice {
 
 	/**
 	 * Sazba DPH skutecne uplatnena -- podle zeme PriceFinderu, pokud je zadana, jinak nativni.
+	 * Pokud je PriceFinder v rezimu bez DPH (viz PriceFinder::withoutVat()), je sazba vzdy 0.0.
 	 */
 	function getVatPercent(){
+		if($this->price_finder->withoutVat()){
+			return 0.0;
+		}
 		return VatRate::GetCorrespondingVatPercentForCountry($this->getNativeVatPercent(),$this->price_finder->getCountry());
 	}
 
