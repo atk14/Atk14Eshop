@@ -172,8 +172,12 @@ class Voucher extends ApplicationModel implements Translatable {
 	 */
 	function getUrl($region = null, $format = "html"){
 		if(!$region){
-			$regions = $this->getRegions();
-			$region = $regions ? $regions[0] : Region::GetDefaultRegion();
+			if($order_item = $this->getOriginatorOrderItem()){
+				$region = $order_item->getOrder()->getRegion();
+			}else{
+				$regions = $this->getRegions();
+				$region = $regions ? $regions[0] : Region::GetDefaultRegion();
+			}
 		}
 
 		$params = [
