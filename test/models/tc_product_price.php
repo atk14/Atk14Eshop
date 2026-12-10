@@ -5,6 +5,7 @@
  * @fixture pricelist_items
  * @fixture discounts
  * @fixture users
+ * @fixture foreign_vat_rates
  */
 class TcProductPrice extends TcBase {
 

@@ -1,0 +1,237 @@
+# Stejna data jako v tasks/zahranicni-sazby-dph/reference_foreign_vat_rates.sql -- viz
+# db/migrations/0109_creating_foreign_vat_rates.sql, proc tahle data nejsou primo v migraci.
+
+be_standard:
+  country: "BE"
+  rate_level: "standard"
+  vat_percent: 21
+
+be_reduced:
+  country: "BE"
+  rate_level: "reduced"
+  vat_percent: 6
+
+bg_standard:
+  country: "BG"
+  rate_level: "standard"
+  vat_percent: 20
+
+bg_reduced:
+  country: "BG"
+  rate_level: "reduced"
+  vat_percent: 9
+
+dk_standard:
+  country: "DK"
+  rate_level: "standard"
+  vat_percent: 25
+
+ee_standard:
+  country: "EE"
+  rate_level: "standard"
+  vat_percent: 22
+
+ee_reduced:
+  country: "EE"
+  rate_level: "reduced"
+  vat_percent: 9
+
+fi_standard:
+  country: "FI"
+  rate_level: "standard"
+  vat_percent: 25.5
+
+fi_reduced:
+  country: "FI"
+  rate_level: "reduced"
+  vat_percent: 10
+
+fr_standard:
+  country: "FR"
+  rate_level: "standard"
+  vat_percent: 20
+
+fr_reduced:
+  country: "FR"
+  rate_level: "reduced"
+  vat_percent: 10
+
+gb_standard:
+  country: "GB"
+  rate_level: "standard"
+  vat_percent: 20
+
+gb_reduced:
+  country: "GB"
+  rate_level: "reduced"
+  vat_percent: 5
+
+gb_second_reduced:
+  country: "GB"
+  rate_level: "second_reduced"
+  vat_percent: 0
+
+gr_standard:
+  country: "GR"
+  rate_level: "standard"
+  vat_percent: 24
+
+gr_reduced:
+  country: "GR"
+  rate_level: "reduced"
+  vat_percent: 6
+
+nl_standard:
+  country: "NL"
+  rate_level: "standard"
+  vat_percent: 21
+
+nl_reduced:
+  country: "NL"
+  rate_level: "reduced"
+  vat_percent: 9
+
+ie_standard:
+  country: "IE"
+  rate_level: "standard"
+  vat_percent: 23
+
+ie_reduced:
+  country: "IE"
+  rate_level: "reduced"
+  vat_percent: 9
+
+it_standard:
+  country: "IT"
+  rate_level: "standard"
+  vat_percent: 22
+
+it_reduced:
+  country: "IT"
+  rate_level: "reduced"
+  vat_percent: 4
+
+lt_standard:
+  country: "LT"
+  rate_level: "standard"
+  vat_percent: 21
+
+lt_reduced:
+  country: "LT"
+  rate_level: "reduced"
+  vat_percent: 9
+
+lv_standard:
+  country: "LV"
+  rate_level: "standard"
+  vat_percent: 21
+
+lv_reduced:
+  country: "LV"
+  rate_level: "reduced"
+  vat_percent: 12
+
+hu_standard:
+  country: "HU"
+  rate_level: "standard"
+  vat_percent: 27
+
+hu_reduced:
+  country: "HU"
+  rate_level: "reduced"
+  vat_percent: 5
+
+de_standard:
+  country: "DE"
+  rate_level: "standard"
+  vat_percent: 19
+
+de_reduced:
+  country: "DE"
+  rate_level: "reduced"
+  vat_percent: 7
+
+pl_standard:
+  country: "PL"
+  rate_level: "standard"
+  vat_percent: 23
+
+pl_reduced:
+  country: "PL"
+  rate_level: "reduced"
+  vat_percent: 8
+
+pt_standard:
+  country: "PT"
+  rate_level: "standard"
+  vat_percent: 23
+
+pt_reduced:
+  country: "PT"
+  rate_level: "reduced"
+  vat_percent: 6
+
+at_standard:
+  country: "AT"
+  rate_level: "standard"
+  vat_percent: 20
+
+at_reduced:
+  country: "AT"
+  rate_level: "reduced"
+  vat_percent: 10
+
+ro_standard:
+  country: "RO"
+  rate_level: "standard"
+  vat_percent: 19
+
+ro_reduced:
+  country: "RO"
+  rate_level: "reduced"
+  vat_percent: 9
+
+sk_standard:
+  country: "SK"
+  rate_level: "standard"
+  vat_percent: 23
+
+sk_reduced:
+  country: "SK"
+  rate_level: "reduced"
+  vat_percent: 19
+
+sk_second_reduced:
+  country: "SK"
+  rate_level: "second_reduced"
+  vat_percent: 5
+
+si_standard:
+  country: "SI"
+  rate_level: "standard"
+  vat_percent: 22
+
+si_reduced:
+  country: "SI"
+  rate_level: "reduced"
+  vat_percent: 5
+
+es_standard:
+  country: "ES"
+  rate_level: "standard"
+  vat_percent: 21
+
+es_reduced:
+  country: "ES"
+  rate_level: "reduced"
+  vat_percent: 4
+
+se_standard:
+  country: "SE"
+  rate_level: "standard"
+  vat_percent: 25
+
+se_reduced:
+  country: "SE"
+  rate_level: "reduced"
+  vat_percent: 6

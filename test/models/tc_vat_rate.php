@@ -1,6 +1,7 @@
 <?php
 /**
  * @fixture regions
+ * @fixture foreign_vat_rates
  */
 class TcVatRate extends TcBase {
 

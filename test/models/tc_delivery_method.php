@@ -5,6 +5,7 @@
  * @fixture delivery_methods
  * @fixture delivery_method_country_specifications
  * @fixture regions
+ * @fixture foreign_vat_rates
  */
 class TcDeliveryMethod extends TcBase {
 

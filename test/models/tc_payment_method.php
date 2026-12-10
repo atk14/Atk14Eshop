@@ -3,6 +3,7 @@
  *
  * @fixture payment_methods
  * @fixture regions
+ * @fixture foreign_vat_rates
  */
 class TcPaymentMethod extends TcBase {
 

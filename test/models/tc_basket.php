@@ -22,6 +22,7 @@
  * @fixture shipping_combinations
  * @fixture currencies
  * @fixture currency_rates
+ * @fixture foreign_vat_rates
  */
 class TcBasket extends TcBase {
 
