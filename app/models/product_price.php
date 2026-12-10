@@ -127,28 +127,69 @@ class ProductPrice {
 		}
 	}
 
-	// Jednotkova cena
+	/**
+	 * Jednotkova cena, zaokrouhlena na zobrazovaci presnost.
+	 *
+	 * Cena bez DPH je vzdy nativni (fixni, nezavisi na zemi zakaznika) -- pocita se primo ze
+	 * zaokrouhlene nativni ceny s DPH odectenim nativni sazby. Tohle (vcetne poradi zaokrouhleni)
+	 * musi zrcadlit BasketOrOrderItem::getUnitPrice(), aby BasketItem (ktery na ProductPrice
+	 * striktne deleguje) pocital shodne jako drive a vznikaly tak stejne objednavky.
+	 */
 	function getUnitPrice($incl_vat = false){
-		$price = $this->getRawUnitPrice($incl_vat);
+		if($incl_vat){ return $this->getUnitPriceInclVat(); }
+
+		$price = $this->getNativeRawUnitPriceInclVat();
 		$price = $this->_roundUnitPrice($price);
-    return $price;
-	}
-
-	function getUnitPriceInclVat(){
-		$price = $this->getRawUnitPrice(true);
-    return $price;
-	}
-
-	// Celkova cena
-	function getPrice($incl_vat = false){
-		$unit_price = $this->getUnitPrice($incl_vat);
-		if(!is_null($unit_price)){
-			return $this->_roundItemPrice($unit_price * $this->getAmount());
+		if(!is_null($price)){
+			$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
 		}
+		$price = $this->_roundUnitPrice($price);
+		return $price;
+	}
+
+	/**
+	 * Viz getUnitPrice() -- shodne s BasketOrOrderItem::getUnitPriceInclVat().
+	 */
+	function getUnitPriceInclVat(){
+		if($this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPrice(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		$unit_price = $this->getUnitPrice(false);
+		if(is_null($unit_price)){ return null; }
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
+		$price = $this->_roundUnitPrice($price);
+		return $price;
+	}
+
+	/**
+	 * Celkova cena, zaokrouhlena. Viz getUnitPrice() -- shodne s BasketOrOrderItem::getPrice().
+	 */
+	function getPrice($incl_vat = false){
+		if($incl_vat){ return $this->getPriceInclVat(); }
+
+		if($this->_isNativeVatPercent()){
+			$price = $this->getPriceInclVat();
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			return $this->_roundItemPrice($price);
+		}
+
+		$unit_price = $this->getUnitPrice(false);
+		if(is_null($unit_price)){ return null; }
+		return $this->_roundItemPrice($unit_price * $this->getAmount());
 	}
 
 	function getPriceInclVat(){
-		return $this->getPrice(true);
+		$unit_price = $this->getUnitPriceInclVat();
+		if(is_null($unit_price)){ return null; }
+		return $this->_roundItemPrice($unit_price * $this->getAmount());
 	}
 
 	// Cena pred slevou bez zaokrouhleni, vzdy nativni (ceska) -- nezavisi na zemi PriceFinderu.
@@ -187,15 +228,40 @@ class ProductPrice {
 		return $this->getRawUnitPriceBeforeDiscount(true);
 	}
 
-	// Cena pred slevou
+	/**
+	 * Cena pred slevou, zaokrouhlena. Viz getUnitPrice() -- shodne s
+	 * BasketOrOrderItem::getUnitPriceBeforeDiscount()/getUnitPriceBeforeDiscountInclVat().
+	 */
   function getUnitPriceBeforeDiscount($incl_vat = false){
-		$price = $this->getRawUnitPriceBeforeDiscount($incl_vat);
+		if($incl_vat){ return $this->getUnitPriceBeforeDiscountInclVat(); }
+
+		$price = $this->getRawUnitPriceBeforeDiscount(false);
+		if(!is_null($price)){
+			$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+		}
+		$price = $this->_roundUnitPrice($price);
+		if(!is_null($price)){
+			$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+		}
 		$price = $this->_roundUnitPrice($price);
 		return $price;
   }
 
   function getUnitPriceBeforeDiscountInclVat(){
-		return $this->getUnitPriceBeforeDiscount(true);
+		if($this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPriceBeforeDiscount(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		$unit_price = $this->getUnitPriceBeforeDiscount(false);
+		if(is_null($unit_price)){ return null; }
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
+		$price = $this->_roundUnitPrice($price);
+		return $price;
   }
 
   function getPriceBeforeDiscount($incl_vat = false){

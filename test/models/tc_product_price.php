@@ -56,16 +56,18 @@ class TcProductPrice extends TcBase {
 		$this->assertEquals(20.0,$product_price->getUnitPrice()); // cena bez DPH -- beze zmeny
 		$this->assertEquals(24.6,$product_price->getUnitPriceInclVat()); // 20 * 1.23
 
-		// produkt se slevou (40 %) -- cena bez DPH zustava fixni, sazba se aplikuje az nad ni
-		// (1.2314 * 1.23 = 1.514628 pred slevou, po 40% slevou 0.908777 -- INTERNAL_PRICE_DECIMALS=6)
+		// produkt se slevou (40 %) -- cena bez DPH zustava fixni, sazba se aplikuje az nad ni.
+		// getUnitPriceInclVat() se pocita stejnym zpusobem jako BasketOrOrderItem::getUnitPriceInclVat()
+		// -- ze zaokrouhlene (na zobrazovaci presnost) ceny bez DPH, ne z nezaokrouhlene (0.7388 * 1.23
+		// zaokrouhleno na 4 des. mista = 0.9087, ne 0.908777 jako pred zaokrouhlenim).
 		$product_price = $price_finder->getPrice($this->products["popelin_s_oveckami"],100);
 		$this->assertEquals(0.7388,$product_price->getUnitPrice());
-		$this->assertEquals(0.908777,$product_price->getUnitPriceInclVat());
+		$this->assertEquals(0.9087,$product_price->getUnitPriceInclVat());
 		$this->assertEquals(1.2314,$product_price->getUnitPriceBeforeDiscount());
 		$this->assertEquals(1.5146,$product_price->getUnitPriceBeforeDiscountInclVat());
 
 		$product_price_before_discount = $product_price->getProductPriceBeforeDiscount();
-		$this->assertEquals(1.514628,$product_price_before_discount->getUnitPriceInclVat());
+		$this->assertEquals(1.5146,$product_price_before_discount->getUnitPriceInclVat());
 
 		// bez zadane zeme (PriceFinder::GetInstance() beze zmeny) zustava sazba nativni
 		$price_finder_native = PriceFinder::GetInstance($this->users["rambo"]);

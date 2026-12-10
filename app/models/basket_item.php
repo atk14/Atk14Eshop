@@ -11,23 +11,58 @@ class BasketItem extends BasketOrOrderItem {
 		));
 	}
 
-	protected function _getRawUnitPriceInclVat(){
-		$p_price = $this->getProductPrice();
-		if(!$p_price->priceExists()){
-			return null;
-		}
-		// Dulezite: vzdy nativni (ceska) cena -- BasketOrOrderItem si z ni sam dopocita cenu bez DPH
-		// (ta je vzdy fixni/nativni) a sazbu pro zemi zakaznika aplikuje az nad ni samostatne
-		// (viz BasketOrOrderItem::getUnitPriceInclVat()).
-		return round($p_price->getNativeRawUnitPriceInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+	/**
+	 * Cenove metody nize striktne delegujou na ProductPrice (viz getProductPrice()) misto generickeho
+	 * vypoctu z BasketOrOrderItem -- ProductPrice uz sama rekonstruuje cenu bez DPH z nativni (ceske)
+	 * ceny s DPH stejnym zpusobem jako BasketOrOrderItem, takze se tu nemusi duplikovat.
+	 */
+
+	function getRawUnitPrice($incl_vat = false){
+		return $this->getProductPrice()->getRawUnitPrice($incl_vat);
 	}
 
-	protected function _getRawUnitPriceBeforeDiscountInclVat(){
-		$p_price = $this->getProductPrice();
-		if(!$p_price->priceExists()){
-			return null;
-		}
-		return round($p_price->getNativeRawUnitPriceBeforeDiscountInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+	function getRawUnitPriceInclVat(){
+		return $this->getProductPrice()->getRawUnitPriceInclVat();
+	}
+
+	function getUnitPrice($incl_vat = false){
+		return $this->getProductPrice()->getUnitPrice($incl_vat);
+	}
+
+	function getUnitPriceInclVat(){
+		return $this->getProductPrice()->getUnitPriceInclVat();
+	}
+
+	function getRawUnitPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getRawUnitPriceBeforeDiscount($incl_vat);
+	}
+
+	function getRawUnitPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getRawUnitPriceBeforeDiscountInclVat();
+	}
+
+	function getUnitPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getUnitPriceBeforeDiscount($incl_vat);
+	}
+
+	function getUnitPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getUnitPriceBeforeDiscountInclVat();
+	}
+
+	function getPrice($incl_vat = false){
+		return $this->getProductPrice()->getPrice($incl_vat);
+	}
+
+	function getPriceInclVat(){
+		return $this->getProductPrice()->getPriceInclVat();
+	}
+
+	function getPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getPriceBeforeDiscount($incl_vat);
+	}
+
+	function getPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getPriceBeforeDiscountInclVat();
 	}
 
 	function getNativeVatPercent(){
