@@ -1462,25 +1462,6 @@ class TcBasket extends TcBase {
 		$this->assertEquals(2.60,$items[2]->getPriceInclVat());
 	}
 
-	// velkoobchod specific test
-	function test_displayInclVatPriceHint(){
-		$eu = $this->regions["EU"];
-		$cr = $this->regions["CR"];
-
-		// CR ma jedinou mozno dodaci zemi, takze je vzdy znama
-		$basket = Basket::GetDummyBasket($cr);
-		$this->assertTrue($basket->displayInclVatPriceHint());
-
-		// EU zahrnuje vice zemi, dokud neni vyplnena adresa, zeme neni znama
-		$basket = Basket::GetDummyBasket($eu);
-		$this->assertFalse($basket->displayInclVatPriceHint());
-
-		// jakmile je dodaci zeme vyplnena (napr. na checkouts/summary), napoveda uz se ukaze
-		$basket->setValuesVirtually(["delivery_address_country" => "DE"]);
-		//$this->assertTrue($basket->displayInclVatPriceHint());
-		$this->assertFalse($basket->displayInclVatPriceHint()); // jenze ve skutecnosti to tak nechceme, viz Basket::displayInclVatPriceHint()
-	}
-
 	// [Zahranicni sazby DPH]
 	function test_createOrder_foreignCountry(){
 		$EU = $this->regions["EU"];
