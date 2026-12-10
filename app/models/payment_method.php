@@ -108,9 +108,44 @@ class PaymentMethod extends ApplicationModel implements Rankable, Translatable {
 	/**
 	 *	$price = $payment_method->getPrice(); // vychozi cena
 	 *	$price = $payment_method->getPrice("DE"); // cena s rozdilnym DPH, ale stejnou castkou vc. DPH
+	 *	$price = $payment_method->getPrice($basket); // cena pro zemi daneho basketu/objednavky
+	 *
+	 * Fixni je bud cena bez DPH (velkoobchodne, PriceFinder::VAT_BASIS_EXCL_VAT, default) nebo cena
+	 * s DPH (maloobchodne, VAT_BASIS_INCL_VAT) -- viz PriceFinder::DefaultVatBasis().
 	 */
 	function getPrice($country = null){
-		return ApplicationHelpers::DelVat($this->getPriceInclVat(),$this->getVatPercent($country));
+		$region = VatRate::ResolveRegion($country);
+		$country = VatRate::ResolveCountry($country);
+
+		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
+
+		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_EXCL_VAT){
+			return $native_price;
+		}
+
+		// maloobchodni basis: cena s DPH je fixni, cena bez DPH se pro zahranicni zemi dopocita
+		// podle skutecne sazby.
+		return ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatPercent($country));
+	}
+
+	/**
+	 *	$price = $payment_method->getPriceInclVat(); // vychozi cena s DPH
+	 *	$price = $payment_method->getPriceInclVat("DE"); // cena s DPH pro danou zemi
+	 *
+	 * Viz getPrice() -- symetricky dopocet opacne strany podle PriceFinder::DefaultVatBasis().
+	 */
+	function getPriceInclVat($country = null){
+		$region = VatRate::ResolveRegion($country);
+		$country = VatRate::ResolveCountry($country);
+
+		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_INCL_VAT){
+			return $this->g("price_incl_vat");
+		}
+
+		// velkoobchodni basis: cena bez DPH je fixni, cena s DPH se pro zahranicni zemi dopocita
+		// podle skutecne sazby.
+		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
+		return ApplicationHelpers::AddVat($native_price,$this->getVatPercent($country));
 	}
 
 	function getDesignatedForTagsLister(){

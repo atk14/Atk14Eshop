@@ -5,6 +5,11 @@
  */
 class TcLogins extends TcBase{
 
+	function _setUp(){
+		Cache::Clear();
+		parent::_setUp();
+	}
+
 	function test(){
 		$client = $this->client;
 

@@ -87,4 +87,20 @@ class TcDeliveryMethod extends TcBase {
 		$this->assertEquals(200.0,$dpd->getHighestPriceInclVat(["SK"]));
 		$this->assertEquals(190.47619,$dpd->getHighestPrice(["SK"]));
 	}
+
+	/**
+	 * [Zahranicni sazby DPH] Bez rucne nastavene vyjimky (DeliveryMethodCountrySpecification) se
+	 * pro zahranicni zemi uplatni obecne mapovani sazby -- cena bez DPH zustava fixni (velkoobchodni
+	 * basis, default, viz PriceFinder::DefaultVatBasis()), cena s DPH se pro danou zemi dopocita.
+	 */
+	function test_getPrice_forCountryWithoutSpecification(){
+		$dpd = $this->delivery_methods["dpd"];
+
+		$de_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"DE");
+		$this->assertNotEquals(21.0,$de_vat_percent); // sanity check
+
+		$this->assertEquals(100.0,$dpd->getPrice("DE")); // bez DPH beze zmeny
+		$this->assertEquals(ApplicationHelpers::AddVat(100.0,$de_vat_percent),$dpd->getPriceInclVat("DE"));
+		$this->assertNotEquals(121.0,$dpd->getPriceInclVat("DE")); // skutecne jina nez nativni castka
+	}
 }

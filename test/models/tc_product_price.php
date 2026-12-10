@@ -78,6 +78,35 @@ class TcProductPrice extends TcBase {
 	}
 
 	/**
+	 * Zrcadlo test_getPrice_forCountry() pro PriceFinder::VAT_BASIS_INCL_VAT (maloobchodni basis,
+	 * napr. dumlatek.cz) -- fixni je naopak cena s DPH, cena bez DPH se pro zahranicni zemi
+	 * dopocitava.
+	 */
+	function test_getPrice_forCountry_inclVatBasis(){
+		$sk_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"SK");
+		$this->assertNotEquals(21.0,$sk_vat_percent);
+
+		$price_finder = PriceFinder::GetInstance($this->users["rambo"],null,null,"SK",false,PriceFinder::VAT_BASIS_INCL_VAT);
+		$this->assertEquals("SK",$price_finder->getCountry());
+		$this->assertTrue($price_finder->fixedPriceIsInclVat());
+
+		// produkt bez slevy -- cena s DPH zustava fixni (24.2 = nativni cena s DPH), cena bez DPH
+		// se dopocita ze zaokrouhlene fixni ceny podle skutecne (slovenske) sazby.
+		$product_price = $price_finder->getPrice($this->products["mint_tea"],1);
+		$this->assertEquals(21.0,$product_price->getNativeVatPercent());
+		$this->assertEquals($sk_vat_percent,$product_price->getVatPercent());
+		$this->assertEquals(24.2,$product_price->getUnitPriceInclVat()); // cena s DPH -- beze zmeny
+		$precision = $product_price->getUnit()->getUnitPriceRoundingPrecision($product_price->getCurrency());
+		$this->assertEquals(round((24.2 / (100.0 + $sk_vat_percent)) * 100.0,$precision),$product_price->getUnitPrice());
+
+		// pro domaci (nativni) sazbu je vysledek stejny jako u velkoobchodniho basis
+		$price_finder_native = PriceFinder::GetInstance($this->users["rambo"],null,null,null,false,PriceFinder::VAT_BASIS_INCL_VAT);
+		$product_price_native = $price_finder_native->getPrice($this->products["mint_tea"],1);
+		$this->assertEquals(20.0,$product_price_native->getUnitPrice());
+		$this->assertEquals(24.2,$product_price_native->getUnitPriceInclVat());
+	}
+
+	/**
 	 * [Zahranicni sazby DPH] Cenik s contains_prices_without_vat=FALSE (tedy "price" v DB uz je
 	 * s DPH, viz pricelist_1 ve fixture pricelists.yml) -- cena bez DPH se z ni dopocita pomoci
 	 * nativni (ceske) sazby a zustava fixni bez ohledu na zemi zakaznika; cena s DPH se pro jinou

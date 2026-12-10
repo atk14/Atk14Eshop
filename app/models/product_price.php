@@ -130,19 +130,31 @@ class ProductPrice {
 	/**
 	 * Jednotkova cena, zaokrouhlena na zobrazovaci presnost.
 	 *
-	 * Cena bez DPH je vzdy nativni (fixni, nezavisi na zemi zakaznika) -- pocita se primo ze
-	 * zaokrouhlene nativni ceny s DPH odectenim nativni sazby. Tohle (vcetne poradi zaokrouhleni)
-	 * musi zrcadlit BasketOrOrderItem::getUnitPrice(), aby BasketItem (ktery na ProductPrice
-	 * striktne deleguje) pocital shodne jako drive a vznikaly tak stejne objednavky.
+	 * Jedna ze dvou cen (bez/s DPH) je vzdy fixni (nezavisi na zemi zakaznika) -- druha se pro
+	 * zahranicni zemi dopocita ze zaokrouhlene fixni ceny. Ktera je ktera urcuje
+	 * PriceFinder::fixedPriceIsInclVat() (velkoobchodne, default, je fixni cena bez DPH).
+	 * Tohle (vcetne poradi zaokrouhleni) musi zrcadlit BasketOrOrderItem::getUnitPrice(), aby
+	 * BasketItem (ktery na ProductPrice striktne deleguje) pocital shodne a vznikaly tak stejne
+	 * objednavky jako drive.
 	 */
 	function getUnitPrice($incl_vat = false){
 		if($incl_vat){ return $this->getUnitPriceInclVat(); }
 
-		$price = $this->getNativeRawUnitPriceInclVat();
-		$price = $this->_roundUnitPrice($price);
-		if(!is_null($price)){
-			$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+		if(!$this->price_finder->fixedPriceIsInclVat() || $this->_isNativeVatPercent()){
+			$price = $this->getNativeRawUnitPriceInclVat();
+			$price = $this->_roundUnitPrice($price);
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
 		}
+
+		// maloobchodni basis s divergenci: bez DPH se dopocita ze zaokrouhlene (fixni) ceny s DPH,
+		// podle skutecne (cizi) sazby.
+		$unit_price_incl_vat = $this->getUnitPriceInclVat();
+		if(is_null($unit_price_incl_vat)){ return null; }
+		$price = ($unit_price_incl_vat / (100.0 + $this->getVatPercent())) * 100.0;
 		$price = $this->_roundUnitPrice($price);
 		return $price;
 	}
@@ -151,6 +163,12 @@ class ProductPrice {
 	 * Viz getUnitPrice() -- shodne s BasketOrOrderItem::getUnitPriceInclVat().
 	 */
 	function getUnitPriceInclVat(){
+		if($this->price_finder->fixedPriceIsInclVat()){
+			// maloobchodni basis: cena s DPH je vzdy fixni, nezavisle na zemi zakaznika.
+			$price = $this->getNativeRawUnitPriceInclVat();
+			return $this->_roundUnitPrice($price);
+		}
+
 		if($this->_isNativeVatPercent()){
 			$price = $this->getRawUnitPrice(false);
 			if(!is_null($price)){
@@ -235,19 +253,35 @@ class ProductPrice {
   function getUnitPriceBeforeDiscount($incl_vat = false){
 		if($incl_vat){ return $this->getUnitPriceBeforeDiscountInclVat(); }
 
-		$price = $this->getRawUnitPriceBeforeDiscount(false);
-		if(!is_null($price)){
-			$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+		if(!$this->price_finder->fixedPriceIsInclVat() || $this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPriceBeforeDiscount(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
 		}
-		$price = $this->_roundUnitPrice($price);
-		if(!is_null($price)){
-			$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
-		}
+
+		// maloobchodni basis s divergenci: bez DPH pred slevou se dopocita ze zaokrouhlene (fixni)
+		// ceny s DPH pred slevou, podle skutecne (cizi) sazby.
+		$unit_price_incl_vat = $this->getUnitPriceBeforeDiscountInclVat();
+		if(is_null($unit_price_incl_vat)){ return null; }
+		$price = ($unit_price_incl_vat / (100.0 + $this->getVatPercent())) * 100.0;
 		$price = $this->_roundUnitPrice($price);
 		return $price;
   }
 
   function getUnitPriceBeforeDiscountInclVat(){
+		if($this->price_finder->fixedPriceIsInclVat()){
+			// maloobchodni basis: cena s DPH pred slevou je vzdy fixni, nezavisle na zemi.
+			$price = $this->getNativeRawUnitPriceBeforeDiscountInclVat();
+			return $this->_roundUnitPrice($price);
+		}
+
 		if($this->_isNativeVatPercent()){
 			$price = $this->getRawUnitPriceBeforeDiscount(false);
 			if(!is_null($price)){

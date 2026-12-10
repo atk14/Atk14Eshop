@@ -168,7 +168,7 @@ class Basket extends BasketOrOrder {
 	}
 
 	function getPriceFinder(){
-		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry(),$this->withoutVat());
+		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry(),$this->withoutVat(),PriceFinder::DefaultVatBasis($this->getRegion()));
 	}
 
 	function setProductAmount($product,$amount = 1,$options = array()){
@@ -289,13 +289,13 @@ class Basket extends BasketOrOrder {
 			if(is_null($country) && $delivery->getLowestPriceInclVat()!=$delivery->getHighestPriceInclVat()){
 				return null;
 			}
-			$price = $delivery->getPriceInclVat($country);
+			// DeliveryMethod uz sama resi fixni/dopocitavanou stranu DPH podle
+			// PriceFinder::DefaultVatBasis($region) -- viz DeliveryMethod::getPrice()/getPriceInclVat().
+			// Predava se rovnou basket (ne jen $country), aby se dal zjistit i region.
+			$price = $incl_vat ? $delivery->getPriceInclVat($this) : $delivery->getPrice($this);
 			if(is_null($price)){ return null; }
 			$price = $price * $this->getDeliveryFeeMultiplier();
 			$price = $price / $currency->getRate();
-			if(!$incl_vat){
-				$price = ApplicationHelpers::DelVat($price,$delivery->getVatPercent($country));
-			}
 			return $currency->roundPrice($price);
 		}
 	}
@@ -358,8 +358,9 @@ class Basket extends BasketOrOrder {
 		if($options["check_for_free_shipping_campaign_or_voucher"] && $this->freeShipping()){ return 0.0; }
 		if($payment = $this->getPaymentMethod()){
 			$currency = $this->getCurrency();
-			// Cena bez DPH je vzdy nativni (nezavisi na zemi zakaznika), stejne jako u polozek.
-			$price = $payment->getPrice() / $currency->getRate();
+			// PaymentMethod uz sama resi fixni/dopocitavanou stranu DPH podle zeme a
+			// PriceFinder::DefaultVatBasis() -- viz PaymentMethod::getPrice().
+			$price = $payment->getPrice($this) / $currency->getRate();
 			return $currency->roundPrice($price);
 		}
 	}
@@ -374,7 +375,7 @@ class Basket extends BasketOrOrder {
 		if($options["check_for_free_shipping_campaign_or_voucher"] && $this->freeShipping()){ return 0.0; }
 		if($payment = $this->getPaymentMethod()){
 			$currency = $this->getCurrency();
-			$price = $payment->getPriceInclVat() / $currency->getRate();
+			$price = $payment->getPriceInclVat($this) / $currency->getRate();
 			return $currency->roundPrice($price);
 		}
 	}
@@ -1022,24 +1023,13 @@ class Basket extends BasketOrOrder {
 			$p_price = $item->getProductPrice();
 			$vat_percent = $incl_vat ? $item->getVatPercent() : 0.0;
 
-			if(!$incl_vat || $vat_percent==$item->getNativeVatPercent()){
-				// Nativni (ceske) chovani, beze zmeny.
-				$unit_price_incl_vat = $p_price->getUnitPrice($incl_vat); // pekne zaokrouhlena cena na 2 (resp. 4 u cm) des. mista
-				$unit_price = $this->_delVat($unit_price_incl_vat,$vat_percent); // toto bude zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
-				$unit_price_before_discount_incl_vat = $p_price->getUnitPriceBeforeDiscount($incl_vat); // pekne zaokrouhleno
-				$unit_price_before_discount = $this->_delVat($unit_price_before_discount_incl_vat,$vat_percent); // zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
-			}else{
-				// Zahranicni zakaznik: cena bez DPH zustava fixni -- stejna jako v katalogu --
-				// a cena s DPH se dopocita dopredu podle spravne sazby zeme zakaznika (na rozdil
-				// od Dumlatek, kde naopak zustava fixni cena s DPH a dopocitava se cena bez DPH).
-				$precision = $item->getProduct()->getUnit()->getUnitPriceRoundingPrecision($currency);
-
-				$unit_price = $p_price->getUnitPrice(false);
-				$unit_price_incl_vat = is_null($unit_price) ? null : round($unit_price * (1.0 + $vat_percent / 100.0),$precision);
-
-				$unit_price_before_discount = $p_price->getUnitPriceBeforeDiscount(false);
-				$unit_price_before_discount_incl_vat = is_null($unit_price_before_discount) ? null : round($unit_price_before_discount * (1.0 + $vat_percent / 100.0),$precision);
-			}
+			// ProductPrice uz sama resi fixni/dopocitavanou stranu DPH (nativni i zahranicni sazbu,
+			// podle PriceFinder::fixedPriceIsInclVat()) -- viz ProductPrice::getUnitPrice()/
+			// getUnitPriceBeforeDiscount(), takze se tu nemusi duplikovat.
+			$unit_price_incl_vat = $p_price->getUnitPrice($incl_vat); // pekne zaokrouhlena cena na 2 (resp. 4 u cm) des. mista
+			$unit_price = $this->_delVat($unit_price_incl_vat,$vat_percent); // toto bude zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
+			$unit_price_before_discount_incl_vat = $p_price->getUnitPriceBeforeDiscount($incl_vat); // pekne zaokrouhleno
+			$unit_price_before_discount = $this->_delVat($unit_price_before_discount_incl_vat,$vat_percent); // zaokrouhleno na INTERNAL_PRICE_DECIMALS mist
 
 			OrderItem::CreateNewRecord([
 				"order_id" => $order,

@@ -20,6 +20,15 @@ class VatRate extends ApplicationModel implements Translatable, Rankable {
 	}
 
 	/**
+	 * Analogie ResolveCountry() -- kdyz je $country rovnou Basket/Order, vrati jeho region
+	 * (pro PriceFinder::DefaultVatBasis($region)). Kdyz je to jen kod zeme (nebo nic), region
+	 * neni znamy -- pouzije se obecny default.
+	 */
+	static function ResolveRegion($country){
+		return is_a($country,"BasketOrOrder") ? $country->getRegion() : null;
+	}
+
+	/**
 	 * Zaznamy z foreign_vat_rates pro danou zemi (memoizovano per request, sdileno mezi
 	 * GetVatPercentForCountry() a GetCorrespondingVatPercentForCountry(), aby se pro jednu
 	 * zemi nedotazovalo vicekrat za request).

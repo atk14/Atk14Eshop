@@ -56,6 +56,24 @@ class TcPriceFinder extends TcBase {
 		$this->assertEquals("BTC",$currency->getCode());
 	}
 
+	/**
+	 * PriceFinder::DefaultVatBasis($region) umoznuje mit basis nastavenou per-region (konstanta
+	 * VAT_BASIS_<KOD>, napr. VAT_BASIS_EU v config/settings.php) misto jen jednoho obecneho basis
+	 * pro cely eshop. Pouzity je zamerne vymysleny kod regionu "ZZ" (nepouzity nikde jinde v test.
+	 * sade), aby definovani konstanty touto definedef() neovlivnilo zadny jiny test v teto session.
+	 */
+	function test_DefaultVatBasis_perRegion(){
+		// bez per-region konstanty se pouzije obecny default
+		$this->assertEquals(PriceFinder::DefaultVatBasis(),PriceFinder::DefaultVatBasis("ZZ"));
+
+		definedef("VAT_BASIS_ZZ",PriceFinder::VAT_BASIS_INCL_VAT);
+		$this->assertEquals(PriceFinder::VAT_BASIS_INCL_VAT,PriceFinder::DefaultVatBasis("ZZ"));
+
+		// ostatni (nedefinovane) regiony zustavaji na obecnem defaultu
+		$this->assertEquals(PriceFinder::VAT_BASIS_EXCL_VAT,PriceFinder::DefaultVatBasis("YY"));
+		$this->assertEquals(PriceFinder::VAT_BASIS_EXCL_VAT,PriceFinder::DefaultVatBasis());
+	}
+
 	function test_special_pricelists(){
 		$pf_rambo = PriceFinder::GetInstance($this->users["rambo"]);
 		

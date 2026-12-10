@@ -3,11 +3,20 @@ class PriceFinder {
 
 	use TraitPriceManipulation;
 
+	// Cena bez DPH je fixni (nezavisi na zemi zakaznika), cena s DPH se pro zahranicni zemi dopocita
+	// pricteninim jeji sazby nad ni -- velkoobchodni chovani (default), viz ProductPrice::getUnitPrice().
+	const VAT_BASIS_EXCL_VAT = "excl_vat";
+
+	// Cena s DPH je fixni (nezavisi na zemi zakaznika), cena bez DPH se pro zahranicni zemi dopocita
+	// odectenim jeji sazby z ni -- maloobchodni chovani (napr. dumlatek.cz).
+	const VAT_BASIS_INCL_VAT = "incl_vat";
+
 	protected $user;
 	protected $currency;
 	protected $current_date;
 	protected $country;
 	protected $without_vat;
+	protected $vat_basis;
 	protected $pricelist;
 	protected $base_pricelist;
 	protected $special_pricelists;
@@ -24,8 +33,13 @@ class PriceFinder {
 	 *
 	 * $without_vat je nepovinny -- kdyz je TRUE, ProductPrice vracena z getPrice()/getBasePrice()
 	 * pocita s nulovou sazbou DPH (viz ProductPrice::getVatPercent()), bez ohledu na $country.
+	 *
+	 * $vat_basis je nepovinny (viz PriceFinder::VAT_BASIS_EXCL_VAT / VAT_BASIS_INCL_VAT) -- urcuje,
+	 * ktera z cen (bez/s DPH) je fixni/nativni a ktera se pro zahranicni zemi teprve dopocitava
+	 * (viz ProductPrice::getUnitPrice()/getUnitPriceInclVat()). Kdyz neni zadan, pouzije se
+	 * PriceFinder::DefaultVatBasis().
 	 */
-	protected function __construct($user = null,$currency = null,$current_date = null,$country = null,$without_vat = false){
+	protected function __construct($user = null,$currency = null,$current_date = null,$country = null,$without_vat = false,$vat_basis = null){
 		if(!$user){
 			$user = User::GetAnonymousUser();
 		}
@@ -45,6 +59,7 @@ class PriceFinder {
 		$this->current_date = $current_date;
 		$this->country = $country;
 		$this->without_vat = !!$without_vat;
+		$this->vat_basis = $vat_basis ?: self::DefaultVatBasis();
 		$this->priceData = new CacheSomething([$this, 'getPriceDataFor'], 'Product');
 	}
 
@@ -56,12 +71,51 @@ class PriceFinder {
 		return $this->without_vat;
 	}
 
+	function getVatBasis(){
+		return $this->vat_basis;
+	}
+
+	/**
+	 * Je cena s DPH ta fixni/nativni (maloobchodni chovani)? Opak PriceFinder::VAT_BASIS_EXCL_VAT
+	 * (velkoobchodni chovani, kdy je fixni cena bez DPH) -- viz PriceFinder::DefaultVatBasis().
+	 */
+	function fixedPriceIsInclVat(){
+		return $this->vat_basis===self::VAT_BASIS_INCL_VAT;
+	}
+
+	/**
+	 * Vychozi VAT_BASIS_* -- jestli se ceny pocitaji velkoobchodne (fixni cena bez DPH, default)
+	 * nebo maloobchodne (fixni cena s DPH).
+	 *
+	 *	PriceFinder::DefaultVatBasis(); // obecny default pro cely eshop (konstanta VAT_BASIS)
+	 *	PriceFinder::DefaultVatBasis($region); // basis pro konkretni region, pokud se lisi
+	 *	PriceFinder::DefaultVatBasis("EU"); // totez, kod regionu misto objektu
+	 *
+	 * $region je nepovinny (Region instance nebo jeji kod) -- kdyz je zadan a existuje pro nej
+	 * konstanta VAT_BASIS_<KOD> (napr. VAT_BASIS_EU v config/settings.php), ma prednost pred
+	 * obecnou konstantou VAT_BASIS. Umoznuje mit v jednom eshopu region s fixni cenou bez DPH
+	 * (velkoobchod) a jiny region s fixni cenou s DPH (maloobchod).
+	 */
+	static function DefaultVatBasis($region = null){
+		if($region){
+			$region_code = is_a($region,"Region") ? $region->getCode() : $region;
+			$const_name = "VAT_BASIS_".strtoupper($region_code);
+			if(defined($const_name)){
+				return constant($const_name);
+			}
+		}
+		definedef("VAT_BASIS",self::VAT_BASIS_EXCL_VAT);
+		return VAT_BASIS;
+	}
+
 	static function GetInstance(){
 		$args = func_get_args();
 		$instance_key = self::_ArgsToInstanceKey($args);
 		if( !key_exists($instance_key, self::$PriceFinders) ) {
 			// ReflectionClass cannot be used here, because the __construct is protected
-			if(sizeof($args)>=5){
+			if(sizeof($args)>=6){
+				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3],$args[4],$args[5]);
+			}elseif(sizeof($args)==5){
 				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3],$args[4]);
 			}elseif(sizeof($args)==4){
 				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3]);

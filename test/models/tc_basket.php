@@ -693,7 +693,10 @@ class TcBasket extends TcBase {
 
 		$this->assertEquals(7.32381,$order->getDeliveryFee()); // dopravu ma SK rucne nastavenou vyjimku (DeliveryMethodCountrySpecification), nemeni se
 		$this->assertEquals(7.69,$order->getDeliveryFeeInclVat());
-		$this->assertEquals(3.04,$order->getPaymentFeeInclVat()); // castka s DPH za platbu je fixni, meni se jen jeji rozpad na zaklad/DPH
+		// [Zahranicni sazby DPH] cena platby bez DPH je fixni/nativni (stejne jako u polozek) --
+		// cena s DPH se pro SK (bez rucni vyjimky) dopocita podle skutecne sazby, misto aby
+		// zustala natvrdo stejna jako doma (viz PaymentMethod::getPrice()/getPriceInclVat()).
+		$this->assertEquals(3.56,$order->getPaymentFeeInclVat());
 
 		$items = $order->getItems();
 		$this->assertEquals(2,sizeof($items));
