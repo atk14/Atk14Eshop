@@ -1499,6 +1499,14 @@ class TcBasket extends TcBase {
 		$precision = $items[0]->getProduct()->getUnit()->getUnitPriceRoundingPrecision($order->getCurrency());
 		$expected_unit_price_incl_vat = round(0.77 * (1.0 + $de_vat_percent / 100.0),$precision);
 		$this->assertEquals($expected_unit_price_incl_vat,$items[0]->getUnitPriceInclVat());
+
+		// doprava (dpd, nativne 21 %) i platba (cash_on_delivery, nativne 5 %) maji take spravnou
+		// nemeckou sazbu, ne ceskou -- zadna z nich nema pro DE rucne nastavenou vyjimku
+		// (DeliveryMethodCountrySpecification), takze se uplatni obecne mapovani podle urovne.
+		$this->assertEquals($de_vat_percent,$order->g("delivery_fee_vat_percent")); // dpd je "twenty_one" -> stejna uroven jako polozky
+		$expected_payment_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(5.0,"DE");
+		$this->assertNotEquals(5.0,$expected_payment_vat_percent); // sanity check, ze se skutecne pouziva jina nez ceska sazba
+		$this->assertEquals($expected_payment_vat_percent,$order->g("payment_fee_vat_percent")); // cash_on_delivery je "five"
 	}
 
 	function test_getPriceFinder_withoutVat(){
