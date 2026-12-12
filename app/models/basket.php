@@ -168,7 +168,7 @@ class Basket extends BasketOrOrder {
 	}
 
 	function getPriceFinder(){
-		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry(),$this->withoutVat(),PriceFinder::DefaultVatBasis($this->getRegion()));
+		return PriceFinder::GetInstance($this->getUser(),$this->getCurrency(),null,$this->getVatCountry(),$this->withoutVat(),$this->getRegion()->getVatBasis());
 	}
 
 	function setProductAmount($product,$amount = 1,$options = array()){
@@ -290,7 +290,7 @@ class Basket extends BasketOrOrder {
 				return null;
 			}
 			// DeliveryMethod uz sama resi fixni/dopocitavanou stranu DPH podle
-			// PriceFinder::DefaultVatBasis($region) -- viz DeliveryMethod::getPrice()/getPriceInclVat().
+			// Region::fixedPriceIsInclVat() -- viz DeliveryMethod::getPrice()/getPriceInclVat().
 			// Predava se rovnou basket (ne jen $country), aby se dal zjistit i region.
 			$price = $incl_vat ? $delivery->getPriceInclVat($this) : $delivery->getPrice($this);
 			if(is_null($price)){ return null; }
@@ -359,7 +359,7 @@ class Basket extends BasketOrOrder {
 		if($payment = $this->getPaymentMethod()){
 			$currency = $this->getCurrency();
 			// PaymentMethod uz sama resi fixni/dopocitavanou stranu DPH podle zeme a
-			// PriceFinder::DefaultVatBasis() -- viz PaymentMethod::getPrice().
+			// Region::fixedPriceIsInclVat() -- viz PaymentMethod::getPrice().
 			$price = $payment->getPrice($this) / $currency->getRate();
 			return $currency->roundPrice($price);
 		}

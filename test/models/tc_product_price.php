@@ -79,15 +79,14 @@ class TcProductPrice extends TcBase {
 	}
 
 	/**
-	 * Zrcadlo test_getPrice_forCountry() pro PriceFinder::VAT_BASIS_INCL_VAT (maloobchodni basis,
-	 * napr. dumlatek.cz) -- fixni je naopak cena s DPH, cena bez DPH se pro zahranicni zemi
-	 * dopocitava.
+	 * Zrcadlo test_getPrice_forCountry() pro "incl_vat" basis (maloobchodni) --
+	 * fixni je naopak cena s DPH, cena bez DPH se pro zahranicni zemi dopocitava.
 	 */
 	function test_getPrice_forCountry_inclVatBasis(){
 		$sk_vat_percent = VatRate::GetCorrespondingVatPercentForCountry(21.0,"SK");
 		$this->assertNotEquals(21.0,$sk_vat_percent);
 
-		$price_finder = PriceFinder::GetInstance($this->users["rambo"],null,null,"SK",false,PriceFinder::VAT_BASIS_INCL_VAT);
+		$price_finder = PriceFinder::GetInstance($this->users["rambo"],null,null,"SK",false,"incl_vat");
 		$this->assertEquals("SK",$price_finder->getCountry());
 		$this->assertTrue($price_finder->fixedPriceIsInclVat());
 
@@ -101,7 +100,7 @@ class TcProductPrice extends TcBase {
 		$this->assertEquals(round((24.2 / (100.0 + $sk_vat_percent)) * 100.0,$precision),$product_price->getUnitPrice());
 
 		// pro domaci (nativni) sazbu je vysledek stejny jako u velkoobchodniho basis
-		$price_finder_native = PriceFinder::GetInstance($this->users["rambo"],null,null,null,false,PriceFinder::VAT_BASIS_INCL_VAT);
+		$price_finder_native = PriceFinder::GetInstance($this->users["rambo"],null,null,null,false,"incl_vat");
 		$product_price_native = $price_finder_native->getPrice($this->products["mint_tea"],1);
 		$this->assertEquals(20.0,$product_price_native->getUnitPrice());
 		$this->assertEquals(24.2,$product_price_native->getUnitPriceInclVat());

@@ -309,6 +309,16 @@ class Region extends ApplicationModel implements Translatable, Rankable {
 		return (array)json_decode($this->g("delivery_countries"),true);
 	}
 
+	/**
+	 * Je pro zakazniky tohoto regionu fixni/nativni cena s DPH (maloobchodni chovani)?
+	 * Opak (default): cena bez DPH je fixni a cena s DPH se pro zahranicni zemi
+	 * teprve dopocitava (velkoobchodni chovani). Viz sloupec regions.vat_basis
+	 * ("excl_vat"/"incl_vat"), PriceFinder::fixedPriceIsInclVat().
+	 */
+	function fixedPriceIsInclVat(){
+		return $this->getVatBasis()==="incl_vat";
+	}
+
 	function isDefaultRegion(){
 		$def = self::GetDefaultRegion();
 		return $this->getId()==$def->getId();

@@ -17,8 +17,8 @@ class TcPaymentMethod extends TcBase {
 
 	/**
 	 * [Zahranicni sazby DPH] cena bez DPH zustava pro zahranicni zemi fixni (velkoobchodni basis,
-	 * default, viz PriceFinder::DefaultVatBasis()), cena s DPH se pro danou zemi dopocita podle
-	 * jeji skutecne sazby.
+	 * default, viz regions.vat_basis/Region::fixedPriceIsInclVat()), cena s DPH se pro danou zemi
+	 * dopocita podle jeji skutecne sazby.
 	 */
 	function test_getPrice_forCountry(){
 		$cod = $this->payment_methods["cash_on_delivery"];

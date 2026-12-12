@@ -92,7 +92,8 @@ class TcDeliveryMethod extends TcBase {
 	/**
 	 * [Zahranicni sazby DPH] Bez rucne nastavene vyjimky (DeliveryMethodCountrySpecification) se
 	 * pro zahranicni zemi uplatni obecne mapovani sazby -- cena bez DPH zustava fixni (velkoobchodni
-	 * basis, default, viz PriceFinder::DefaultVatBasis()), cena s DPH se pro danou zemi dopocita.
+	 * basis, default, viz regions.vat_basis/Region::fixedPriceIsInclVat()), cena s DPH se pro danou
+	 * zemi dopocita.
 	 */
 	function test_getPrice_forCountryWithoutSpecification(){
 		$dpd = $this->delivery_methods["dpd"];

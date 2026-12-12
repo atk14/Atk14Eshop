@@ -157,10 +157,10 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$price = $dm->getPrice("SK"); // cena muze byt odlisna od ceny vychozi
 	 *	$price = $dm->getPrice($basket); // cena pro zemi daneho basketu/objednavky
 	 *
-	 * Fixni je bud cena bez DPH (velkoobchodne, PriceFinder::VAT_BASIS_EXCL_VAT, default) nebo
-	 * cena s DPH (maloobchodne, VAT_BASIS_INCL_VAT) -- viz PriceFinder::DefaultVatBasis(). Rucne
-	 * nastavena vyjimka pro danou zemi (DeliveryMethodCountrySpecification) ma vzdy prednost pred
-	 * obecnym mapovanim, basis se jí netyka.
+	 * Fixni je bud cena bez DPH (velkoobchodne, default) nebo cena s DPH (maloobchodne) -- viz
+	 * regions.vat_basis, Region::fixedPriceIsInclVat(). Rucne nastavena vyjimka pro danou zemi
+	 * (DeliveryMethodCountrySpecification) ma vzdy prednost pred obecnym mapovanim, basis se jí
+	 * netyka.
 	 */
 	function getPrice($country = null){
 		$region = VatRate::ResolveRegion($country);
@@ -172,7 +172,7 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 
 		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
 
-		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_EXCL_VAT){
+		if(is_null($country) || !$region->fixedPriceIsInclVat()){
 			return $native_price;
 		}
 
@@ -185,7 +185,7 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$price = $dm->getPriceInclVat(); // vychozi cena s DPH
 	 *	$price = $dm->getPriceInclVat("SK"); // cena s DPH muze byt odlisna od vychozi ceny s DPH
 	 *
-	 * Viz getPrice() -- symetricky dopocet opacne strany podle PriceFinder::DefaultVatBasis().
+	 * Viz getPrice() -- symetricky dopocet opacne strany podle Region::fixedPriceIsInclVat().
 	 */
 	function getPriceInclVat($country = null){
 		$region = VatRate::ResolveRegion($country);
@@ -195,7 +195,7 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 			return $specification->getPriceInclVat();
 		}
 
-		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_INCL_VAT){
+		if(is_null($country) || $region->fixedPriceIsInclVat()){
 			return $this->g("price_incl_vat");
 		}
 

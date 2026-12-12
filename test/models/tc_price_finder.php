@@ -57,21 +57,14 @@ class TcPriceFinder extends TcBase {
 	}
 
 	/**
-	 * PriceFinder::DefaultVatBasis($region) umoznuje mit basis nastavenou per-region (konstanta
-	 * VAT_BASIS_<KOD>, napr. VAT_BASIS_EU v config/settings.php) misto jen jednoho obecneho basis
-	 * pro cely eshop. Pouzity je zamerne vymysleny kod regionu "ZZ" (nepouzity nikde jinde v test.
-	 * sade), aby definovani konstanty touto definedef() neovlivnilo zadny jiny test v teto session.
+	 * Kdyz neni $vat_basis explicitne zadan, pouzije se vat_basis vychoziho regionu
+	 * (Region::GetDefaultRegion()) -- viz regions.vat_basis, Region::fixedPriceIsInclVat(). Per-region
+	 * basis samotny je otestovany primo na modelu, viz TcRegion::test_fixedPriceIsInclVat().
 	 */
-	function test_DefaultVatBasis_perRegion(){
-		// bez per-region konstanty se pouzije obecny default
-		$this->assertEquals(PriceFinder::DefaultVatBasis(),PriceFinder::DefaultVatBasis("ZZ"));
-
-		definedef("VAT_BASIS_ZZ",PriceFinder::VAT_BASIS_INCL_VAT);
-		$this->assertEquals(PriceFinder::VAT_BASIS_INCL_VAT,PriceFinder::DefaultVatBasis("ZZ"));
-
-		// ostatni (nedefinovane) regiony zustavaji na obecnem defaultu
-		$this->assertEquals(PriceFinder::VAT_BASIS_EXCL_VAT,PriceFinder::DefaultVatBasis("YY"));
-		$this->assertEquals(PriceFinder::VAT_BASIS_EXCL_VAT,PriceFinder::DefaultVatBasis());
+	function test_vatBasis_defaultsToDefaultRegion(){
+		$pf = PriceFinder::GetInstance();
+		$this->assertFalse($pf->fixedPriceIsInclVat());
+		$this->assertEquals(Region::GetDefaultRegion()->getVatBasis(),$pf->getVatBasis());
 	}
 
 	function test_special_pricelists(){

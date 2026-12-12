@@ -110,8 +110,8 @@ class PaymentMethod extends ApplicationModel implements Rankable, Translatable {
 	 *	$price = $payment_method->getPrice("DE"); // cena s rozdilnym DPH, ale stejnou castkou vc. DPH
 	 *	$price = $payment_method->getPrice($basket); // cena pro zemi daneho basketu/objednavky
 	 *
-	 * Fixni je bud cena bez DPH (velkoobchodne, PriceFinder::VAT_BASIS_EXCL_VAT, default) nebo cena
-	 * s DPH (maloobchodne, VAT_BASIS_INCL_VAT) -- viz PriceFinder::DefaultVatBasis().
+	 * Fixni je bud cena bez DPH (velkoobchodne, default) nebo cena s DPH (maloobchodne) -- viz
+	 * regions.vat_basis, Region::fixedPriceIsInclVat().
 	 */
 	function getPrice($country = null){
 		$region = VatRate::ResolveRegion($country);
@@ -119,7 +119,7 @@ class PaymentMethod extends ApplicationModel implements Rankable, Translatable {
 
 		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
 
-		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_EXCL_VAT){
+		if(is_null($country) || !$region->fixedPriceIsInclVat()){
 			return $native_price;
 		}
 
@@ -132,13 +132,13 @@ class PaymentMethod extends ApplicationModel implements Rankable, Translatable {
 	 *	$price = $payment_method->getPriceInclVat(); // vychozi cena s DPH
 	 *	$price = $payment_method->getPriceInclVat("DE"); // cena s DPH pro danou zemi
 	 *
-	 * Viz getPrice() -- symetricky dopocet opacne strany podle PriceFinder::DefaultVatBasis().
+	 * Viz getPrice() -- symetricky dopocet opacne strany podle Region::fixedPriceIsInclVat().
 	 */
 	function getPriceInclVat($country = null){
 		$region = VatRate::ResolveRegion($country);
 		$country = VatRate::ResolveCountry($country);
 
-		if(is_null($country) || PriceFinder::DefaultVatBasis($region)===PriceFinder::VAT_BASIS_INCL_VAT){
+		if(is_null($country) || $region->fixedPriceIsInclVat()){
 			return $this->g("price_incl_vat");
 		}
 

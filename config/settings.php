@@ -142,13 +142,6 @@ definedef("PRODUCT_RECOMMENDATIONS_ENABLED",true);
 // nepotrebuje, staci mu, ze pro tuzemsko neexistuje zadny zaznam ve foreign_vat_rates.
 definedef("DEFAULT_VAT_COUNTRY","CZ");
 
-// Ktera z cen (bez/s DPH) je fixni/nativni a ktera se pro zahranicni zemi teprve dopocitava --
-// "excl_vat" (viz PriceFinder::VAT_BASIS_EXCL_VAT) nebo "incl_vat" (PriceFinder::VAT_BASIS_INCL_VAT),
-// viz PriceFinder::DefaultVatBasis(). Nelze tu pouzit primo tridni konstantu -- v tomto bode
-// zavadeni appky jeste neni k dispozici autoloading trid (viz atk14/load.php).
-definedef("VAT_BASIS","excl_vat");
-// definedef("VAT_BASIS_EU","incl_vat"); // Je mozne definovat VAT_BASIS pro konkretni region
-
 if(DEVELOPMENT || TEST){
 	// a place for development and testing environment settings
 
