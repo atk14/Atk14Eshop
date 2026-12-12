@@ -6,6 +6,9 @@ class PriceFinder {
 	protected $user;
 	protected $currency;
 	protected $current_date;
+	protected $country;
+	protected $without_vat;
+	protected $vat_basis;
 	protected $pricelist;
 	protected $base_pricelist;
 	protected $special_pricelists;
@@ -15,7 +18,21 @@ class PriceFinder {
 	static $PriceFinders = [];
 	static protected $CurrentInstance = null;
 
-	protected function __construct($user = null,$currency = null,$current_date = null){
+	/**
+	 * $country (kod zeme, napr. "DE") je nepovinny -- kdyz je zadan, ProductPrice vracena
+	 * z getPrice()/getBasePrice() pocita castky s DPH podle sazby teto zeme (viz
+	 * ProductPrice::getVatPercent()), misto tuzemske (ceske).
+	 *
+	 * $without_vat je nepovinny -- kdyz je TRUE, ProductPrice vracena z getPrice()/getBasePrice()
+	 * pocita s nulovou sazbou DPH (viz ProductPrice::getVatPercent()), bez ohledu na $country.
+	 *
+	 * $vat_basis je nepovinny ("excl_vat" nebo "incl_vat") -- urcuje, ktera z cen (bez/s DPH) je
+	 * fixni/nativni a ktera se pro zahranicni zemi teprve dopocitava (viz
+	 * ProductPrice::getUnitPrice()/getUnitPriceInclVat()). Kdyz neni zadan, pouzije se vat_basis
+	 * vychoziho regionu (Region::GetDefaultRegion()) -- volajici, kterym jde o basis konkretniho
+	 * regionu (napr. Basket::getPriceFinder()), si ho musi predat sam.
+	 */
+	protected function __construct($user = null,$currency = null,$current_date = null,$country = null,$without_vat = false,$vat_basis = null){
 		if(!$user){
 			$user = User::GetAnonymousUser();
 		}
@@ -33,7 +50,30 @@ class PriceFinder {
 		$this->dbmole = Pricelist::GetDbmole();
 		$this->currency = $currency;
 		$this->current_date = $current_date;
+		$this->country = $country;
+		$this->without_vat = !!$without_vat;
+		$this->vat_basis = $vat_basis ?: Region::GetDefaultRegion()->getVatBasis();
 		$this->priceData = new CacheSomething([$this, 'getPriceDataFor'], 'Product');
+	}
+
+	function getCountry(){
+		return $this->country;
+	}
+
+	function withoutVat(){
+		return $this->without_vat;
+	}
+
+	function getVatBasis(){
+		return $this->vat_basis;
+	}
+
+	/**
+	 * Je cena s DPH ta fixni/nativni (maloobchodni chovani)? Opak (velkoobchodni chovani, kdy je
+	 * fixni cena bez DPH, default) -- viz $vat_basis v __construct(), Region::fixedPriceIsInclVat().
+	 */
+	function fixedPriceIsInclVat(){
+		return $this->vat_basis==="incl_vat";
 	}
 
 	static function GetInstance(){
@@ -41,7 +81,13 @@ class PriceFinder {
 		$instance_key = self::_ArgsToInstanceKey($args);
 		if( !key_exists($instance_key, self::$PriceFinders) ) {
 			// ReflectionClass cannot be used here, because the __construct is protected
-			if(sizeof($args)>=3){
+			if(sizeof($args)>=6){
+				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3],$args[4],$args[5]);
+			}elseif(sizeof($args)==5){
+				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3],$args[4]);
+			}elseif(sizeof($args)==4){
+				$instance = new PriceFinder($args[0],$args[1],$args[2],$args[3]);
+			}elseif(sizeof($args)==3){
 				$instance = new PriceFinder($args[0],$args[1],$args[2]);
 			}elseif(sizeof($args)==2){
 				$instance = new PriceFinder($args[0],$args[1]);

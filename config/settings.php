@@ -135,6 +135,13 @@ definedef("CUSTOMER_REVIEWS_AUTOMATIC_PUBLICATION",true);
 
 definedef("PRODUCT_RECOMMENDATIONS_ENABLED",true);
 
+// Kod tuzemske zeme (jejiz sazby DPH jsou ve vat_rates). Pouziva se jen jako popisek pri
+// ukladani snapshotu sazeb pro domaci/historicke objednavky, kde zeme zakaznika neni znama
+// (Order::getVatRatesData(), Basket::createOrder()) -- samotne dohledani sazby pro danou zemi
+// (VatRate::GetVatPercentForCountry()/GetCorrespondingVatPercentForCountry()) uz tuto konstantu
+// nepotrebuje, staci mu, ze pro tuzemsko neexistuje zadny zaznam ve foreign_vat_rates.
+definedef("DEFAULT_VAT_COUNTRY","CZ");
+
 if(DEVELOPMENT || TEST){
 	// a place for development and testing environment settings
 

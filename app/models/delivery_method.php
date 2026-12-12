@@ -136,33 +136,73 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 		return Cache::Get("VatRate",$this->getVatRateId());
 	}
 
+	/**
+	 *	$delivery_method->getVatPercent(); // ceska sazba
+	 *	$delivery_method->getVatPercent("DE"); // odpovidajici sazba pro Nemecko
+	 *	$delivery_method->getVatPercent($basket); // odpovidajici sazba pro zemi daneho basketu/objednavky
+	 */
 	function getVatPercent($country = null){
+		$country = VatRate::ResolveCountry($country);
 		if($specification = $this->getCountrySpecification($country)){
+			// Rucne nastavena vyjimka pro danou zemi ma prednost pred obecnym mapovanim.
 			return $specification->getVatPercent();
 		}
-		return $this->getVatRate()->getVatPercent();
+		$vat_percent = $this->getVatRate()->getVatPercent();
+		if(is_null($country)){ return $vat_percent; }
+		return VatRate::GetCorrespondingVatPercentForCountry($vat_percent,$country);
 	}
 
 	/**
-	 *
 	 *	$price = $dm->getPrice(); // vychozi cena
 	 *	$price = $dm->getPrice("SK"); // cena muze byt odlisna od ceny vychozi
+	 *	$price = $dm->getPrice($basket); // cena pro zemi daneho basketu/objednavky
+	 *
+	 * Fixni je bud cena bez DPH (velkoobchodne, default) nebo cena s DPH (maloobchodne) -- viz
+	 * regions.vat_basis, Region::fixedPriceIsInclVat(). Rucne nastavena vyjimka pro danou zemi
+	 * (DeliveryMethodCountrySpecification) ma vzdy prednost pred obecnym mapovanim, basis se jí
+	 * netyka.
 	 */
 	function getPrice($country = null){
-		$price_incl_vat = $this->getPriceInclVat($country);
-		return ApplicationHelpers::DelVat($price_incl_vat,$this->getVatPercent($country));
+		$region = VatRate::ResolveRegion($country);
+		$country = VatRate::ResolveCountry($country);
+
+		if($specification = $this->getCountrySpecification($country)){
+			return ApplicationHelpers::DelVat($specification->getPriceInclVat(),$specification->getVatPercent());
+		}
+
+		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
+
+		if(is_null($country) || !$region->fixedPriceIsInclVat()){
+			return $native_price;
+		}
+
+		// maloobchodni basis: cena s DPH je fixni, cena bez DPH se pro zahranicni zemi dopocita
+		// podle skutecne sazby.
+		return ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatPercent($country));
 	}
 
 	/**
-	 *
 	 *	$price = $dm->getPriceInclVat(); // vychozi cena s DPH
 	 *	$price = $dm->getPriceInclVat("SK"); // cena s DPH muze byt odlisna od vychozi ceny s DPH
+	 *
+	 * Viz getPrice() -- symetricky dopocet opacne strany podle Region::fixedPriceIsInclVat().
 	 */
 	function getPriceInclVat($country = null){
+		$region = VatRate::ResolveRegion($country);
+		$country = VatRate::ResolveCountry($country);
+
 		if($specification = $this->getCountrySpecification($country)){
 			return $specification->getPriceInclVat();
 		}
-		return $this->g("price_incl_vat");
+
+		if(is_null($country) || $region->fixedPriceIsInclVat()){
+			return $this->g("price_incl_vat");
+		}
+
+		// velkoobchodni basis: cena bez DPH je fixni, cena s DPH se pro zahranicni zemi dopocita
+		// podle skutecne sazby.
+		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
+		return ApplicationHelpers::AddVat($native_price,$this->getVatPercent($country));
 	}
 
 	/**

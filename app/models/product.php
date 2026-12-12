@@ -73,10 +73,19 @@ class Product extends ApplicationModel implements Translatable, iSlug, Rankable 
 	function getUnit(){ return Cache::Get("Unit",$this->g("unit_id")); }
 
 	function getVatRate(){ return Cache::Get("VatRate",$this->getVatRateId()); }
-	function getVatPercent(){
-		if($vr = $this->getVatRate()){
-			return $vr->getVatPercent();
-		}
+
+	/**
+	 *	$product->getVatPercent(); // ceska sazba
+	 *	$product->getVatPercent("DE"); // odpovidajici sazba pro Nemecko
+	 *	$product->getVatPercent($basket); // odpovidajici sazba pro zemi daneho basketu/objednavky
+	 */
+	function getVatPercent($country = null){
+		$country = VatRate::ResolveCountry($country);
+		$vr = $this->getVatRate();
+		if(!$vr){ return null; }
+		$vat_percent = $vr->getVatPercent();
+		if(is_null($country)){ return $vat_percent; }
+		return VatRate::GetCorrespondingVatPercentForCountry($vat_percent,$country);
 	}
 
 	function getCatalogId(){

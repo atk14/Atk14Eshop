@@ -15,6 +15,12 @@ class OrderItem extends BasketOrOrderItem {
 		return $this->g("unit_price_before_discount_incl_vat");
 	}
 
+	// Objednavka je jiz hotovy snapshot -- zadna "nativni" sazba se jiz nerekonstruuje,
+	// jedina ulozena sazba je ta skutecne uplatnena.
+	function getNativeVatPercent(){
+		return $this->g("vat_percent");
+	}
+
 	function getVatPercent(){
 		return $this->g("vat_percent");
 	}

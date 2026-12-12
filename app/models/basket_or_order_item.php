@@ -1,7 +1,7 @@
 <?php
 class BasketOrOrderItem extends ApplicationModel implements Rankable {
 
-	/**** Nasledujici 4 metody musi predefinovat potomek ****/
+	/**** Nasledujici 5 metod musi predefinovat potomek ****/
 
 	// Pro implementaci Rankable
 	function setRank($rank){
@@ -21,7 +21,21 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 		throw new Exception("$class::_getRawUnitPriceBeforeDiscountInclVat() has to be redefined");
 	}
 
-	// Procenta DPH
+	/**
+	 * Nativni (ceska) sazba DPH produktu, pred pripadnym prevodem na zemi zakaznika.
+	 *
+	 * Pouziva se interne pro rekonstrukci nezaokrouhlene ceny bez DPH (viz _addVat()/_delVat())
+	 * -- cena bez DPH je vzdy fixni/nativni, nezavisi na zemi zakaznika.
+	 */
+	function getNativeVatPercent(){
+		$class = get_class($this);
+		throw new Exception("$class::getNativeVatPercent() has to be redefined");
+	}
+
+	/**
+	 * Procenta DPH skutecne uplatnena na tuto polozku -- tedy podle zeme zakaznika, pokud je
+	 * znama (BasketItem si ji sam zjisti z $this->getBasket()->getVatCountry()), jinak nativni.
+	 */
 	function getVatPercent(){
 		$class = get_class($this);
 		throw new Exception("$class::getVatPercent() has to be redefined");
@@ -29,8 +43,15 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 
 	/********************************************************/
 
-
-
+	/**
+	 * Je skutecne uplatnena sazba shodna s nativni (ceskou)?
+	 *
+	 * Pokud ano, pouziji se nize beze zmeny puvodni (pred-zahranicni) vypocty cen --
+	 * je to dulezite kvuli zaokrouhlovani, ktere by se jinak mohlo nepatrne lisit.
+	 */
+	protected function _isNativeVatPercent(){
+		return $this->getVatPercent()==$this->getNativeVatPercent();
+	}
 
 	function getProduct(){
 		return Cache::Get("Product",$this->getProductId());
@@ -51,6 +72,7 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 		if($incl_vat){
 			return $this->getUnitPriceInclVat();
 		}
+		// Cena bez DPH je vzdy nativni (nezavisi na zemi zakaznika).
 		$price = $this->getRawUnitPriceInclVat();
 		$price = $this->_roundUnitPrice($price);
 		$price = $this->_delVat($price);
@@ -75,6 +97,7 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 		if($incl_vat){
 			return $this->getUnitPriceBeforeDiscountInclVat();
 		}
+		// Cena bez DPH je vzdy nativni (nezavisi na zemi zakaznika).
 		$price = $this->getRawUnitPriceBeforeDiscount(false);
 		$price = $this->_addVat($price);
 		$price = $this->_roundUnitPrice($price);
@@ -84,8 +107,17 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 	}
 
 	function getUnitPriceBeforeDiscountInclVat(){
-		$price = $this->getRawUnitPriceBeforeDiscount(false);
-		$price = $this->_addVat($price);
+		if($this->_isNativeVatPercent()){
+			// Nativni (ceske) chovani, beze zmeny.
+			$price = $this->getRawUnitPriceBeforeDiscount(false);
+			$price = $this->_addVat($price);
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+		// Sazba zeme zakaznika se aplikuje az na jiz hezky zaokrouhlenou nativni cenu bez DPH
+		// (tu, kterou zakaznik videl v katalogu) -- ta zustava fixni, meni se jen DPH nad ni.
+		$unit_price = $this->getUnitPriceBeforeDiscount(false);
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
 		$price = $this->_roundUnitPrice($price);
 		return $price;
 	}
@@ -110,11 +142,18 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 	 * !! Dochazi zde k zaokrouhleni typicky na 2 des mista.
 	 */
 	function getPrice($incl_vat = false){
-		$price = $this->getPriceInclVat();
 		if($incl_vat){
+			return $this->getPriceInclVat();
+		}
+		if($this->_isNativeVatPercent()){
+			// Nativni (ceske) chovani, beze zmeny.
+			$price = $this->getPriceInclVat();
+			$price = $this->_delVat($price);
+			$price = $this->_roundItemPrice($price);
 			return $price;
 		}
-		$price = $this->_delVat($price);
+		// Cena bez DPH je vzdy nativni (nezavisi na zemi zakaznika).
+		$price = $this->getUnitPrice(false) * $this->getAmount();
 		$price = $this->_roundItemPrice($price);
 		return $price;
 	}
@@ -133,16 +172,29 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 		}
 	}
 
+	/**
+	 *	$item->getUnitPriceInclVat(); // cena s DPH dle skutecne uplatnene sazby (viz getVatPercent())
+	 *
+	 * Pro zahranicniho zakaznika zustava zakladem (cenou bez DPH) stale stejna castka jako
+	 * v katalogu, meni se jen DPH nad ni.
+	 */
 	function getUnitPriceInclVat(){
-		$price = $this->getRawUnitPrice(false);
-		$price = $this->_addVat($price);
+		if($this->_isNativeVatPercent()){
+			// Nativni (ceske) chovani, beze zmeny.
+			$price = $this->getRawUnitPrice(false);
+			$price = $this->_addVat($price);
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+		$unit_price = $this->getUnitPrice(false);
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
 		$price = $this->_roundUnitPrice($price);
 		return $price;
 	}
 
 	function getPriceInclVat(){
 		$unit_price = $this->getUnitPriceInclVat();
-		$price = $this->getUnitPriceInclVat() * $this->getAmount();
+		$price = $unit_price * $this->getAmount();
 		$price = $this->_roundItemPrice($price);
 		return $price;
 	}
@@ -185,17 +237,17 @@ class BasketOrOrderItem extends ApplicationModel implements Rankable {
 
 	protected function _addVat($price,$add_vat = true){
 		if(is_null($price) || !$add_vat){ return $price; }
-		return $price * (1.0 + $this->getVatPercent() / 100.0);
+		return $price * (1.0 + $this->getNativeVatPercent() / 100.0);
 	}
 
 	protected function _delVat($price,$del_vat = true){
 		if(is_null($price) || !$del_vat){ return $price; }
-		return ($price / (100.0 + $this->getVatPercent())) * 100.0;
+		return ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
 	}
 
 	protected function _roundItemPrice($price,$round_for_real = true){
 		if(is_null($price) || !$round_for_real){ return $price; }
-		
+
 		$currency = $this->getCurrency();
 		return $currency->roundPrice($price);
 	}

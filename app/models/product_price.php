@@ -50,8 +50,34 @@ class ProductPrice {
 		return $this->amount;
 	}
 
-	function getVatPercent(){
+	/**
+	 * Nativni (ceska) sazba DPH produktu, pred pripadnym prevodem na zemi PriceFinderu
+	 * (viz PriceFinder::getCountry()). Pouziva se k rekonstrukci nezaokrouhlene ceny bez DPH --
+	 * ta je vzdy nativni/fixni, nezavisi na zemi.
+	 */
+	function getNativeVatPercent(){
 		return $this->data["vat_percent"];
+	}
+
+	/**
+	 * Sazba DPH skutecne uplatnena -- podle zeme PriceFinderu, pokud je zadana, jinak nativni.
+	 * Pokud je PriceFinder v rezimu bez DPH (viz PriceFinder::withoutVat()), je sazba vzdy 0.0.
+	 */
+	function getVatPercent(){
+		if($this->price_finder->withoutVat()){
+			return 0.0;
+		}
+		return VatRate::GetCorrespondingVatPercentForCountry($this->getNativeVatPercent(),$this->price_finder->getCountry());
+	}
+
+	/**
+	 * Je skutecne uplatnena sazba shodna s nativni (ceskou)?
+	 *
+	 * Pokud ano, pouziji se nize beze zmeny puvodni (pred-zahranicni) vypocty cen -- dulezite
+	 * kvuli zaokrouhlovani, ktere by se jinak mohlo nepatrne lisit.
+	 */
+	function _isNativeVatPercent(){
+		return $this->getVatPercent()==$this->getNativeVatPercent();
 	}
 
 	function getCurrency(){
@@ -85,32 +111,107 @@ class ProductPrice {
 		return $this->getRawUnitPrice(true);
 	}
 
-	// Jednotkova cena
-	function getUnitPrice($incl_vat = false){
-		$price = $this->getRawUnitPrice($incl_vat);
-		$price = $this->_roundUnitPrice($price);
-    return $price;
-	}
+	/**
+	 * Nativni (ceska) jednotkova cena s DPH, bez zaokrouhleni -- pouziva BasketItem
+	 * k rekonstrukci nezaokrouhlene ceny bez DPH (ta je vzdy nativni/fixni, nezavisi na zemi).
+	 */
+	function getNativeRawUnitPriceInclVat(){
+		$price = $this->_getNativeRawUnitPriceBeforeDiscount(true,$is_base_price);
 
-	function getUnitPriceInclVat(){
-		$price = $this->getRawUnitPrice(true);
-    return $price;
-	}
-
-	// Celkova cena
-	function getPrice($incl_vat = false){
-		$unit_price = $this->getUnitPrice($incl_vat);
-		if(!is_null($unit_price)){
-			return $this->_roundItemPrice($unit_price * $this->getAmount());
+		if(!is_null($price)){
+			if($this->data["discount_percent"] && !$is_base_price){ // discount does not apply to the base price
+				$price = $price - $this->data["discount_percent"] * ($price / 100.0);
+			}
+			$price = $this->_roundInternal($price);
+			return $price;
 		}
 	}
 
-	function getPriceInclVat(){
-		return $this->getPrice(true);
+	/**
+	 * Jednotkova cena, zaokrouhlena na zobrazovaci presnost.
+	 *
+	 * Jedna ze dvou cen (bez/s DPH) je vzdy fixni (nezavisi na zemi zakaznika) -- druha se pro
+	 * zahranicni zemi dopocita ze zaokrouhlene fixni ceny. Ktera je ktera urcuje
+	 * PriceFinder::fixedPriceIsInclVat() (velkoobchodne, default, je fixni cena bez DPH).
+	 * Tohle (vcetne poradi zaokrouhleni) musi zrcadlit BasketOrOrderItem::getUnitPrice(), aby
+	 * BasketItem (ktery na ProductPrice striktne deleguje) pocital shodne a vznikaly tak stejne
+	 * objednavky jako drive.
+	 */
+	function getUnitPrice($incl_vat = false){
+		if($incl_vat){ return $this->getUnitPriceInclVat(); }
+
+		if(!$this->price_finder->fixedPriceIsInclVat() || $this->_isNativeVatPercent()){
+			$price = $this->getNativeRawUnitPriceInclVat();
+			$price = $this->_roundUnitPrice($price);
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		// maloobchodni basis s divergenci: bez DPH se dopocita ze zaokrouhlene (fixni) ceny s DPH,
+		// podle skutecne (cizi) sazby.
+		$unit_price_incl_vat = $this->getUnitPriceInclVat();
+		if(is_null($unit_price_incl_vat)){ return null; }
+		$price = ($unit_price_incl_vat / (100.0 + $this->getVatPercent())) * 100.0;
+		$price = $this->_roundUnitPrice($price);
+		return $price;
 	}
 
-	// Cena pred slevou bez zaokrouhleni
-	function getRawUnitPriceBeforeDiscount($incl_vat = false, &$is_base_price = null){
+	/**
+	 * Viz getUnitPrice() -- shodne s BasketOrOrderItem::getUnitPriceInclVat().
+	 */
+	function getUnitPriceInclVat(){
+		if($this->price_finder->fixedPriceIsInclVat()){
+			// maloobchodni basis: cena s DPH je vzdy fixni, nezavisle na zemi zakaznika.
+			$price = $this->getNativeRawUnitPriceInclVat();
+			return $this->_roundUnitPrice($price);
+		}
+
+		if($this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPrice(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		$unit_price = $this->getUnitPrice(false);
+		if(is_null($unit_price)){ return null; }
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
+		$price = $this->_roundUnitPrice($price);
+		return $price;
+	}
+
+	/**
+	 * Celkova cena, zaokrouhlena. Viz getUnitPrice() -- shodne s BasketOrOrderItem::getPrice().
+	 */
+	function getPrice($incl_vat = false){
+		if($incl_vat){ return $this->getPriceInclVat(); }
+
+		if($this->_isNativeVatPercent()){
+			$price = $this->getPriceInclVat();
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			return $this->_roundItemPrice($price);
+		}
+
+		$unit_price = $this->getUnitPrice(false);
+		if(is_null($unit_price)){ return null; }
+		return $this->_roundItemPrice($unit_price * $this->getAmount());
+	}
+
+	function getPriceInclVat(){
+		$unit_price = $this->getUnitPriceInclVat();
+		if(is_null($unit_price)){ return null; }
+		return $this->_roundItemPrice($unit_price * $this->getAmount());
+	}
+
+	// Cena pred slevou bez zaokrouhleni, vzdy nativni (ceska) -- nezavisi na zemi PriceFinderu.
+	function _getNativeRawUnitPriceBeforeDiscount($incl_vat = false, &$is_base_price = null){
 		$is_base_price = null;
 		if($price_item = $this->_getPriceItem()){
       $price = $incl_vat ? $price_item["price_incl_vat"] : $price_item["price"];
@@ -122,19 +223,79 @@ class ProductPrice {
 		}
 	}
 
+	/**
+	 * Nativni (ceska) jednotkova cena pred slevou s DPH, bez zaokrouhleni -- pouziva BasketItem
+	 * k rekonstrukci nezaokrouhlene ceny bez DPH (ta je vzdy nativni/fixni, nezavisi na zemi).
+	 */
+	function getNativeRawUnitPriceBeforeDiscountInclVat(){
+		return $this->_getNativeRawUnitPriceBeforeDiscount(true);
+	}
+
+	// Cena pred slevou bez zaokrouhleni
+	function getRawUnitPriceBeforeDiscount($incl_vat = false, &$is_base_price = null){
+		if($incl_vat && !$this->_isNativeVatPercent()){
+			// Cena bez DPH je vzdy nativni (fixni) -- DPH pro zahranicni zemi se dopocitava
+			// az nad ni, aby se nemichaly sazby ruznych zemi.
+			$price_excl_vat = $this->_getNativeRawUnitPriceBeforeDiscount(false,$is_base_price);
+			return is_null($price_excl_vat) ? null : $this->_addVat($price_excl_vat,$this->getVatPercent());
+		}
+		return $this->_getNativeRawUnitPriceBeforeDiscount($incl_vat,$is_base_price);
+	}
+
 	function getRawUnitPriceBeforeDiscountInclVat(){
 		return $this->getRawUnitPriceBeforeDiscount(true);
 	}
 
-	// Cena pred slevou
+	/**
+	 * Cena pred slevou, zaokrouhlena. Viz getUnitPrice() -- shodne s
+	 * BasketOrOrderItem::getUnitPriceBeforeDiscount()/getUnitPriceBeforeDiscountInclVat().
+	 */
   function getUnitPriceBeforeDiscount($incl_vat = false){
-		$price = $this->getRawUnitPriceBeforeDiscount($incl_vat);
+		if($incl_vat){ return $this->getUnitPriceBeforeDiscountInclVat(); }
+
+		if(!$this->price_finder->fixedPriceIsInclVat() || $this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPriceBeforeDiscount(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			if(!is_null($price)){
+				$price = ($price / (100.0 + $this->getNativeVatPercent())) * 100.0;
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		// maloobchodni basis s divergenci: bez DPH pred slevou se dopocita ze zaokrouhlene (fixni)
+		// ceny s DPH pred slevou, podle skutecne (cizi) sazby.
+		$unit_price_incl_vat = $this->getUnitPriceBeforeDiscountInclVat();
+		if(is_null($unit_price_incl_vat)){ return null; }
+		$price = ($unit_price_incl_vat / (100.0 + $this->getVatPercent())) * 100.0;
 		$price = $this->_roundUnitPrice($price);
 		return $price;
   }
 
   function getUnitPriceBeforeDiscountInclVat(){
-		return $this->getUnitPriceBeforeDiscount(true);
+		if($this->price_finder->fixedPriceIsInclVat()){
+			// maloobchodni basis: cena s DPH pred slevou je vzdy fixni, nezavisle na zemi.
+			$price = $this->getNativeRawUnitPriceBeforeDiscountInclVat();
+			return $this->_roundUnitPrice($price);
+		}
+
+		if($this->_isNativeVatPercent()){
+			$price = $this->getRawUnitPriceBeforeDiscount(false);
+			if(!is_null($price)){
+				$price = $price * (1.0 + $this->getNativeVatPercent() / 100.0);
+			}
+			$price = $this->_roundUnitPrice($price);
+			return $price;
+		}
+
+		$unit_price = $this->getUnitPriceBeforeDiscount(false);
+		if(is_null($unit_price)){ return null; }
+		$price = $unit_price * (1.0 + $this->getVatPercent() / 100.0);
+		$price = $this->_roundUnitPrice($price);
+		return $price;
   }
 
   function getPriceBeforeDiscount($incl_vat = false){
@@ -222,7 +383,7 @@ class ProductPrice {
 			}
 			$quantities_taken[$minimum_quantity] = $minimum_quantity;
 
-			$out[] = new ProductPrice($this->data,$minimum_quantity,$this->currency,$this->current_date);
+			$out[] = new ProductPrice($this->data,$minimum_quantity,$this->currency,$this->current_date,$this->price_finder);
 		}
 		$out = array_reverse($out);
 

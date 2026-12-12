@@ -11,25 +11,67 @@ class BasketItem extends BasketOrOrderItem {
 		));
 	}
 
-	protected function _getRawUnitPriceInclVat(){
-		$p_price = $this->getProductPrice();
-		if(!$p_price->priceExists()){
-			return null;
-		}
-		return round($p_price->getRawUnitPriceInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+	/**
+	 * Cenove metody nize striktne delegujou na ProductPrice (viz getProductPrice()) misto generickeho
+	 * vypoctu z BasketOrOrderItem -- ProductPrice uz sama rekonstruuje cenu bez DPH z nativni (ceske)
+	 * ceny s DPH stejnym zpusobem jako BasketOrOrderItem, takze se tu nemusi duplikovat.
+	 */
+
+	function getRawUnitPrice($incl_vat = false){
+		return $this->getProductPrice()->getRawUnitPrice($incl_vat);
 	}
 
-	protected function _getRawUnitPriceBeforeDiscountInclVat(){
-		$p_price = $this->getProductPrice();
-		if(!$p_price->priceExists()){
-			return null;
-		}
-		return round($p_price->getRawUnitPriceBeforeDiscountInclVat(),INTERNAL_PRICE_DECIMALS); // dulezite je to zaokrouhlit na interni pocet des. mist v db, aby se OrderItem::_getRawUnitPrice() chovala stejne
+	function getRawUnitPriceInclVat(){
+		return $this->getProductPrice()->getRawUnitPriceInclVat();
+	}
+
+	function getUnitPrice($incl_vat = false){
+		return $this->getProductPrice()->getUnitPrice($incl_vat);
+	}
+
+	function getUnitPriceInclVat(){
+		return $this->getProductPrice()->getUnitPriceInclVat();
+	}
+
+	function getRawUnitPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getRawUnitPriceBeforeDiscount($incl_vat);
+	}
+
+	function getRawUnitPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getRawUnitPriceBeforeDiscountInclVat();
+	}
+
+	function getUnitPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getUnitPriceBeforeDiscount($incl_vat);
+	}
+
+	function getUnitPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getUnitPriceBeforeDiscountInclVat();
+	}
+
+	function getPrice($incl_vat = false){
+		return $this->getProductPrice()->getPrice($incl_vat);
+	}
+
+	function getPriceInclVat(){
+		return $this->getProductPrice()->getPriceInclVat();
+	}
+
+	function getPriceBeforeDiscount($incl_vat = false){
+		return $this->getProductPrice()->getPriceBeforeDiscount($incl_vat);
+	}
+
+	function getPriceBeforeDiscountInclVat(){
+		return $this->getProductPrice()->getPriceBeforeDiscountInclVat();
+	}
+
+	function getNativeVatPercent(){
+		return $this->getProductPrice()->getNativeVatPercent();
 	}
 
 	function getVatPercent(){
-		$price = $this->getProductPrice();
-		return $price->getVatPercent();
+		// ProductPrice uz pocita se zemi basketu, viz Basket::getPriceFinder().
+		return $this->getProductPrice()->getVatPercent();
 	}
 
 	function getBasket(){

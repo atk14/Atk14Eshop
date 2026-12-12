@@ -156,6 +156,27 @@ class TcRegion extends TcBase {
 		$this->assertEquals("http://".ATK14_HTTP_HOST."/",$cr->getDefaultUrl());
 	}
 
+	/**
+	 * regions.vat_basis ("excl_vat"/"incl_vat") rika, jestli je pro zakazniky daneho regionu fixni
+	 * cena bez DPH (velkoobchodni chovani, default) nebo s DPH (maloobchodni) --
+	 * viz PriceFinder::fixedPriceIsInclVat(), ktere tuhle hodnotu pro konkretni basket/objednavku
+	 * jen prebira (Basket::getPriceFinder()).
+	 */
+	function test_fixedPriceIsInclVat(){
+		// default (migrace) -- velkoobchodni chovani beze zmeny
+		$this->assertEquals("excl_vat",$this->regions["EU"]->getVatBasis());
+		$this->assertFalse($this->regions["EU"]->fixedPriceIsInclVat());
+
+		$retail_region = Region::CreateNewRecord([
+			"code" => "RETAIL",
+			"vat_basis" => "incl_vat",
+		]);
+		$this->assertTrue($retail_region->fixedPriceIsInclVat());
+
+		$retail_region->s("vat_basis","excl_vat");
+		$this->assertFalse($retail_region->fixedPriceIsInclVat());
+	}
+
 	function test_GetRegionByDomain(){
 		$region = Region::GetRegionByDomain("www.example.sk");
 		$this->assertEquals("SK",$region->getCode());

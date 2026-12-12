@@ -56,4 +56,13 @@ class ApplicationHelpers {
 		$out = round($out,INTERNAL_PRICE_DECIMALS);
 		return $out;
 	}
+
+	static function AddVat($price,$vat_percent){
+		if(is_null($price)){ return null; }
+
+		$vat_percent = (float)$vat_percent;
+		$out = $price * (1.0 + $vat_percent / 100.0);
+		$out = round($out,INTERNAL_PRICE_DECIMALS);
+		return $out;
+	}
 }

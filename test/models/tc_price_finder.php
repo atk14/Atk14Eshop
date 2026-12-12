@@ -56,6 +56,17 @@ class TcPriceFinder extends TcBase {
 		$this->assertEquals("BTC",$currency->getCode());
 	}
 
+	/**
+	 * Kdyz neni $vat_basis explicitne zadan, pouzije se vat_basis vychoziho regionu
+	 * (Region::GetDefaultRegion()) -- viz regions.vat_basis, Region::fixedPriceIsInclVat(). Per-region
+	 * basis samotny je otestovany primo na modelu, viz TcRegion::test_fixedPriceIsInclVat().
+	 */
+	function test_vatBasis_defaultsToDefaultRegion(){
+		$pf = PriceFinder::GetInstance();
+		$this->assertFalse($pf->fixedPriceIsInclVat());
+		$this->assertEquals(Region::GetDefaultRegion()->getVatBasis(),$pf->getVatBasis());
+	}
+
 	function test_special_pricelists(){
 		$pf_rambo = PriceFinder::GetInstance($this->users["rambo"]);
 		
