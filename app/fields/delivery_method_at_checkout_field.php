@@ -86,17 +86,24 @@ class DeliveryMethodChoice {
 		$basket = $this->options["basket"];
 		$incl_vat = $basket->displayPricesInclVat();
 		$delivery_countries = $basket->getDeliveryCountriesAllowed();
+		// Basis regionu daneho basketu -- bez explicitniho predani by se pro holy (ne Basket/Order)
+		// kod zeme v $delivery_countries pouzil obecny default (Region::GetDefaultRegion()), ne
+		// basis regionu, pro ktery se tahle cena ve skutecnosti pocita (viz
+		// DeliveryMethod::_getLowestOrHighestPrice(), tasks/zahranicni-sazby-dph/).
+		$vat_basis = $basket->getRegion()->getVatBasis();
 
-		$price = $incl_vat ? $o->getPriceInclVat() : $o->getPrice();
+		// $basket je BasketOrOrder, takze si zemi i region zjisti sam (viz VatRate::ResolveCountry()/
+		// ResolveRegion()) -- na rozdil od $delivery_countries nize, kde jde jen o holy seznam kodu.
+		$price = $incl_vat ? $o->getPriceInclVat($basket) : $o->getPrice($basket);
 		if(is_null($price)){
 			return null;
 		}
 
 		$price = $price / $rate;
 
-		$lowest_price  = $incl_vat ? $o->getLowestPriceInclVat($delivery_countries) : $o->getLowestPrice($delivery_countries);
+		$lowest_price  = $incl_vat ? $o->getLowestPriceInclVat($delivery_countries,$vat_basis) : $o->getLowestPrice($delivery_countries,$vat_basis);
 		$lowest_price  = $lowest_price / $rate;
-		$highest_price = $incl_vat ? $o->getHighestPriceInclVat($delivery_countries) : $o->getHighestPrice($delivery_countries);
+		$highest_price = $incl_vat ? $o->getHighestPriceInclVat($delivery_countries,$vat_basis) : $o->getHighestPrice($delivery_countries,$vat_basis);
 		$highest_price = $highest_price / $rate;
 		$price = $lowest_price;
 		$multiplier = $basket->getDeliveryFeeMultiplier($o);

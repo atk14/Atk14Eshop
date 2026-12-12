@@ -60,7 +60,7 @@ class PaymentMethodChoice {
 		$incl_vat = $basket->displayPricesInclVat();
 
 		$rate = $this->options['currency_rate'];
-		$price = $incl_vat ? $this->pm->getPriceInclVat() : $this->pm->getPrice();
+		$price = $incl_vat ? $this->pm->getPriceInclVat($basket) : $this->pm->getPrice($basket);
 		$price = $price / $rate;
 		if($price==0.0 || $this->options["free_shipping"]){
 			$price = 0.0;

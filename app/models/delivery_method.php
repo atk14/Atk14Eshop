@@ -161,8 +161,13 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 * regions.vat_basis, Region::fixedPriceIsInclVat(). Rucne nastavena vyjimka pro danou zemi
 	 * (DeliveryMethodCountrySpecification) ma vzdy prednost pred obecnym mapovanim, basis se jí
 	 * netyka.
+	 *
+	 * $options["vat_basis"] prebiji basis regionu -- pouziva _getLowestOrHighestPrice(), kdyz
+	 * potrebuje spocitat cenu pro holy kod zeme (ne Basket/Order), ale basis konkretniho regionu
+	 * (jinak by VatRate::ResolveRegion() pro holy kod zeme pouzil Region::GetDefaultRegion()).
 	 */
-	function getPrice($country = null){
+	function getPrice($country = null,$options = []){
+		$options += ["vat_basis" => null];
 		$region = VatRate::ResolveRegion($country);
 		$country = VatRate::ResolveCountry($country);
 
@@ -172,7 +177,9 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 
 		$native_price = ApplicationHelpers::DelVat($this->g("price_incl_vat"),$this->getVatRate()->getVatPercent());
 
-		if(is_null($country) || !$region->fixedPriceIsInclVat()){
+		$fixed_price_is_incl_vat = $options["vat_basis"] ? $options["vat_basis"]==="incl_vat" : ($region && $region->fixedPriceIsInclVat());
+
+		if(is_null($country) || !$fixed_price_is_incl_vat){
 			return $native_price;
 		}
 
@@ -186,8 +193,10 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$price = $dm->getPriceInclVat("SK"); // cena s DPH muze byt odlisna od vychozi ceny s DPH
 	 *
 	 * Viz getPrice() -- symetricky dopocet opacne strany podle Region::fixedPriceIsInclVat().
+	 * $options["vat_basis"] -- viz getPrice().
 	 */
-	function getPriceInclVat($country = null){
+	function getPriceInclVat($country = null,$options = []){
+		$options += ["vat_basis" => null];
 		$region = VatRate::ResolveRegion($country);
 		$country = VatRate::ResolveCountry($country);
 
@@ -195,7 +204,9 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 			return $specification->getPriceInclVat();
 		}
 
-		if(is_null($country) || $region->fixedPriceIsInclVat()){
+		$fixed_price_is_incl_vat = $options["vat_basis"] ? $options["vat_basis"]==="incl_vat" : ($region && $region->fixedPriceIsInclVat());
+
+		if(is_null($country) || $fixed_price_is_incl_vat){
 			return $this->g("price_incl_vat");
 		}
 
@@ -209,9 +220,10 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *
 	 *	$lowest_price = $dm->getLowestPrice();
 	 *	$lowest_price = $dm->getLowestPrice(["CZ","SK"]);
+	 *	$lowest_price = $dm->getLowestPrice($countries,$basket->getRegion()->getVatBasis()); // viz nize
 	 */
-	function getLowestPrice($countries = null){
-		return $this->_getLowestOrHighestPrice(false,"MIN",$countries);
+	function getLowestPrice($countries = null,$vat_basis = null){
+		return $this->_getLowestOrHighestPrice(false,"MIN",$countries,$vat_basis);
 	}
 
 	/**
@@ -219,8 +231,8 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$lowest_price = $dm->getLowestPriceInclVat();
 	 *	$lowest_price = $dm->getLowestPriceInclVat(["CZ","SK"]);
 	 */
-	function getLowestPriceInclVat($countries = null){
-		return $this->_getLowestOrHighestPrice(true,"MIN",$countries);
+	function getLowestPriceInclVat($countries = null,$vat_basis = null){
+		return $this->_getLowestOrHighestPrice(true,"MIN",$countries,$vat_basis);
 	}
 
 	/**
@@ -228,8 +240,8 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$highest_price = $dm->getHighestPrice();
 	 *	$highest_price = $dm->getHighestPrice(["CZ","SK"]);
 	 */
-	function getHighestPrice($countries = null){
-		return $this->_getLowestOrHighestPrice(false,"MAX",$countries);
+	function getHighestPrice($countries = null,$vat_basis = null){
+		return $this->_getLowestOrHighestPrice(false,"MAX",$countries,$vat_basis);
 	}
 
 	/**
@@ -237,33 +249,34 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 *	$highest_price = $dm->getHighestPriceInclVat();
 	 *	$highest_price = $dm->getHighestPriceInclVat(["CZ","SK"]);
 	 */
-	function getHighestPriceInclVat($countries = null){
-		return $this->_getLowestOrHighestPrice(true,"MAX",$countries);
+	function getHighestPriceInclVat($countries = null,$vat_basis = null){
+		return $this->_getLowestOrHighestPrice(true,"MAX",$countries,$vat_basis);
 	}
 
-	protected function _getLowestOrHighestPrice($incl_vat,$MAX,$countries){
-		$field = $incl_vat ? "price_incl_vat" : "100.0 * (price_incl_vat / (100.0 + (SELECT vat_percent FROM vat_rates WHERE id=delivery_method_country_specifications.vat_rate_id)))";
-		$price = $incl_vat ? $this->getPriceInclVat() : $this->getPrice();
-		$bind_ar = [":delivery_method" => $this];
-		$countries_sql = "";
-		if($countries){
-			$countries_sql = " AND country IN :countries";
-			$bind_ar[":countries"] = $countries;
-		}
-		$spec_price = $this->dbmole->selectFloat("SELECT $MAX($field) FROM delivery_method_country_specifications WHERE delivery_method_id=:delivery_method$countries_sql",$bind_ar);
-		if(!$incl_vat && !is_null($spec_price)){
-			$spec_price = round($spec_price,INTERNAL_PRICE_DECIMALS);
-		}
-		if(!is_null($spec_price) && $countries){
-			$cnt = $this->dbmole->selectInt("SELECT COUNT(*) FROM delivery_method_country_specifications WHERE delivery_method_id=:delivery_method$countries_sql",$bind_ar);
-			if($cnt == sizeof($countries)){
-				return $spec_price;
+	/**
+	 * Pocita se po jednotlivych zemich pres basis-aware getPrice()/getPriceInclVat() (ne raw SQL
+	 * nad delivery_method_country_specifications jako drive) -- diky tomu respektuje jak rucni
+	 * vyjimky (DeliveryMethodCountrySpecification), tak obecnou VatRate kaskadu pro zeme bez
+	 * vyjimky. $vat_basis je nepovinny -- bez nej by se basis pro kazdou (holou, ne Basket/Order)
+	 * zemi v $countries odvodil z Region::GetDefaultRegion() (viz VatRate::ResolveRegion()), coz
+	 * nemusi odpovidat basisu regionu, pro ktery se rozsah pocita (napr. region EU) -- volajici,
+	 * kterym jde o konkretni basket/region (DeliveryMethodChoice::getPrice()), by mu ho tedy meli
+	 * predat explicitne.
+	 */
+	protected function _getLowestOrHighestPrice($incl_vat,$MAX,$countries,$vat_basis = null){
+		$countries = $countries ?: [null]; // null = bez zeme (nativni cena)
+		$options = is_null($vat_basis) ? [] : ["vat_basis" => $vat_basis];
+
+		$prices = [];
+		foreach($countries as $country){
+			$price = $incl_vat ? $this->getPriceInclVat($country,$options) : $this->getPrice($country,$options);
+			if(!is_null($price)){
+				$prices[] = $price;
 			}
 		}
-		if(!is_null($spec_price) && (($MAX=="MAX" && $spec_price>$price) || ($MAX=="MIN" &&  $spec_price<$price))){
-			return $spec_price;
-		}
-		return $price;
+
+		if(!$prices){ return null; }
+		return $MAX=="MAX" ? max($prices) : min($prices);
 	}
 
 	/**
