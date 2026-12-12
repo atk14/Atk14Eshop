@@ -1,6 +1,13 @@
+# [Zahranicni sazby DPH] DeliveryMethodCountrySpecification::getVatPercent() kaskaduje pres
+# VatRate::GetCorrespondingVatPercentForCountry(), ktera hleda shodu podle rate_level -- vat_rate_id
+# proto musi byt VatRate, ktery nejaky rate_level skutecne ma (fixturovni $vat_rates["five"] ho
+# nema a navic by jeho pridani narazilo na unq_vatrates_ratelevel, protoze "standard"/"reduced"/
+# "second_reduced" uz obsazeny realnym, migraci nasazenym codebookem "default"/"reduced_12"/"zero").
+# Pouzivame proto primo "zero" (0 %, rate_level=second_reduced) -- kaskada pak pro SK vrati
+# foreign_vat_rates.sk_second_reduced = 5 %, coz odpovida assercim v tc_delivery_method.php.
 dpd_slovakia:
   delivery_method_id: "<?= $delivery_methods["dpd"]->getId() ?>"
   country: "SK"
   code: "dpd_test_slovakia"
   price_incl_vat: 200
-  vat_rate_id: "<?= $vat_rates["five"]->getId() ?>"
+  vat_rate_id: "<?= VatRate::GetInstanceByCode("zero")->getId() ?>"
