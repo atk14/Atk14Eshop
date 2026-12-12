@@ -264,7 +264,15 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 * predat explicitne.
 	 */
 	protected function _getLowestOrHighestPrice($incl_vat,$MAX,$countries,$vat_basis = null){
-		$countries = $countries ?: [null]; // null = bez zeme (nativni cena)
+		if(!$countries){
+			// Bez explicitniho seznamu zemi (viz napr. Basket::getDeliveryFee(), ktera takhle
+			// zjistuje, jestli se cena teto dopravy vubec muze lisit podle zeme) bereme v uvahu
+			// kazdou zemi, pro kterou existuje rucne nastavena DeliveryMethodCountrySpecification
+			// -- stejne jako puvodni, SQL-agregacni implementace, ktera v tomhle pripade neomezovala
+			// agregaci na zadnou konkretni zemi.
+			$countries = $this->dbmole->selectIntoArray("SELECT country FROM delivery_method_country_specifications WHERE delivery_method_id=:delivery_method",[":delivery_method" => $this]);
+			$countries[] = null; // nativni cena je v tomhle pripade vzdy soucasti porovnavaneho rozsahu
+		}
 		$options = is_null($vat_basis) ? [] : ["vat_basis" => $vat_basis];
 
 		$prices = [];
