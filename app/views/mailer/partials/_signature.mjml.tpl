@@ -7,6 +7,7 @@
 		<p>{t email=$email escape=no}V případě dotazů nás můžete kontaktovat na e-mailu %1{/t}</p>
     
 		{placeholder for="extra_message"}
+
 		<p>{t name="app.name.yours"|system_parameter escape=no}Krásný den přeje<br><br>%1{/t}</p>
     
     </mj-text>
