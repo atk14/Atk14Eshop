@@ -10,7 +10,7 @@
 		{if 'app.contact.social.youtube'|system_parameter}{assign show_yt true}{/if}
 		{if 'app.contact.social.soundcloud'|system_parameter}{assign show_sc true}{/if}
 		{assign stores Store::FindAll("visible AND (code IS NULL OR code!='eshop')",[])}
-		{assign email "app.contact.email"|system_parameter}
+		{assign email $region->getEmail()}
 		{assign phone_number "app.contact.phone"|system_parameter|replace:' ':''|replace:".":""}
 		
 		{* icon color variants: "dark" | "light" | "color" *}

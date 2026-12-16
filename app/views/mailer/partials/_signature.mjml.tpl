@@ -2,7 +2,7 @@
 <mj-section>
 	<mj-column>
 		<mj-text>
-{capture assign="email"}<a href="mailto:{"app.contact.email"|system_parameter}" style="{$link_style}">{"app.contact.email"|system_parameter}</a>{/capture}
+{capture assign="email"}<a href="mailto:{$region->getEmail()}" style="{$link_style}">{$region->getEmail()}</a>{/capture}
 
 		<p>{t email=$email escape=no}V případě dotazů nás můžete kontaktovat na e-mailu %1{/t}</p>
     
