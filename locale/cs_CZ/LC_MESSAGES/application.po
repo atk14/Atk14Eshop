@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-02 14:30+0100\n"
-"PO-Revision-Date: 2026-11-02 14:30+0100\n"
+"POT-Creation-Date: 2026-12-16 14:47+0100\n"
+"PO-Revision-Date: 2026-12-16 14:48+0100\n"
 "Last-Translator: Jaromir Tomek <jaromir.tomek@gmail.com>\n"
 "Language-Team: Team <team@email.com>\n"
 "Language: cs_CZ\n"
@@ -79,10 +79,6 @@ msgid "We are deeply sorry, but the page on the URI <em>%1</em> wasn't found."
 msgstr ""
 "Je nám velmi líto, ale stránka s touto adresou URI <em>%1</em> nebyla "
 "nalezena."
-
-#: ../app/widgets/pupiq_image_input.php:45
-msgid "no image"
-msgstr "bez obrázku"
 
 msgid "Posted by <!-- she --> <em>%1</em> on <time datetime=\"%2\">%3</time>"
 msgstr "Zaslala <em>%1</em> dne <time datetime=\"%2\">%3</time>"
@@ -194,6 +190,9 @@ msgstr "Cena celkem"
 msgid "Cena celkem vč. DPH"
 msgstr "Cena celkem vč. DPH"
 
+msgid "Cena celkem bez DPH"
+msgstr "Cena celkem bez DPH"
+
 msgid "Slevové kupóny / dárkové poukazy"
 msgstr "Slevové kupóny / dárkové poukazy"
 
@@ -291,6 +290,10 @@ msgstr "Sleva"
 
 msgid "Enlarge image"
 msgstr "Zvětšit obrázek"
+
+#: ../app/widgets/pupiq_image_input.php:45
+msgid "no image"
+msgstr "bez obrázku"
 
 msgid "catalog number: %1"
 msgstr "číslo produktu: %1"
@@ -635,11 +638,11 @@ msgid "děkujeme Vám za registraci k odběru našeho newsletteru."
 msgstr "děkujeme Vám za registraci k odběru našeho newsletteru."
 
 msgid ""
-"Pokud nadále nechcete dostávat zprávy o našich novinkách, můžete se z odběru "
-"odhlásit na adrese:"
+"Z odběru e-mailových novinek se můžete kdykoliv odhlásit kliknutím na "
+"následující odkaz:"
 msgstr ""
-"Pokud nadále nechcete dostávat zprávy o našich novinkách, můžete se z odběru "
-"odhlásit na adrese:"
+"Z odběru e-mailových novinek se můžete kdykoliv odhlásit kliknutím na "
+"následující odkaz:"
 
 msgid "pro potvrzení odběru novinek klikněte na následující odkaz:"
 msgstr "pro potvrzení odběru novinek klikněte na následující odkaz:"
@@ -1469,6 +1472,10 @@ msgstr "IČ"
 msgid "DIČ"
 msgstr "DIČ"
 
+#: ../app/controllers/sitemaps_controller.php:42
+msgid "Sitemap"
+msgstr "Mapa stránek"
+
 msgid "Favourite items"
 msgstr "Oblíbené položky"
 
@@ -1672,20 +1679,17 @@ msgstr "Banner %1"
 msgid "Pages"
 msgstr "Stránky"
 
-msgid "Product categories"
-msgstr "Produktové kategorie"
-
-msgid "Products"
-msgstr "Produkty"
-
-#: ../app/controllers/brands_controller.php:20
-msgid "Brands"
-msgstr "Značky"
-
 #: ../app/controllers/stores_controller.php:6
 #: ../app/controllers/stores_controller.php:17
 msgid "Stores"
 msgstr "Prodejny"
+
+msgid "Product categories"
+msgstr "Produktové kategorie"
+
+#: ../app/controllers/brands_controller.php:20
+msgid "Brands"
+msgstr "Značky"
 
 #: ../app/controllers/users_controller.php:22
 #: ../app/controllers/users_controller.php:47
@@ -1708,13 +1712,16 @@ msgstr "API"
 msgid "We offer an awesome restful API"
 msgstr "Nabízíme skvělé restful API"
 
-msgid "Recent articles"
-msgstr "Nejnovější články"
-
-#: ../app/controllers/articles_controller.php:11
-#: ../app/controllers/articles_controller.php:60
+#: ../app/controllers/articles_controller.php:13
+#: ../app/controllers/articles_controller.php:63
 msgid "Articles"
 msgstr "Články"
+
+msgid "A complete sitemap is available at %1."
+msgstr "Kompletní mapa stránek je k dispozici na adrese %1."
+
+msgid "Products"
+msgstr "Produkty"
 
 msgid "Opening hours"
 msgstr "Otevírací hodiny"
@@ -1966,7 +1973,7 @@ msgstr "Stránka nebyla nalezena"
 msgid "Forbidden"
 msgstr "Zakázáno"
 
-#: ../app/controllers/application_base.php:223
+#: ../app/controllers/application_base.php:224
 #: ../lib/structured_data/element/breadcrumb_list.php:68
 msgid "Home"
 msgstr "Domů"
@@ -1987,7 +1994,7 @@ msgstr "Vaše heslo bylo změněno"
 #: ../app/controllers/newsletter_subscription_requests_controller.php:5
 #: ../app/controllers/newsletter_subscription_requests_controller.php:18
 #: ../app/controllers/newsletter_subscription_requests_controller.php:25
-#: ../app/controllers/newsletter_subscription_requests_controller.php:82
+#: ../app/controllers/newsletter_subscription_requests_controller.php:83
 msgid "Přihlášení k odběru novinek"
 msgstr "Přihlášení k odběru novinek"
 
@@ -2074,24 +2081,24 @@ msgstr "Objednávka dokončena"
 msgid "Commands in %s"
 msgstr "Přikazy v %s"
 
-#: ../app/controllers/application_rest_api.php:186
+#: ../app/controllers/application_rest_api.php:195
 #, php-format
 msgid "submit using method %s"
 msgstr "odeslat metodou %s"
 
-#: ../app/controllers/application_rest_api.php:233
+#: ../app/controllers/application_rest_api.php:242
 msgid "Nothing has been found on this address"
 msgstr "Na této adrese nebylo nic nalezeno"
 
-#: ../app/controllers/application_rest_api.php:239
+#: ../app/controllers/application_rest_api.php:248
 msgid "You don't have access to the requested resource"
 msgstr "Nemáte přístup k požadovanému zdroji"
 
-#: ../app/controllers/application_rest_api.php:245
+#: ../app/controllers/application_rest_api.php:254
 msgid "Sorry, An internal error happened"
 msgstr "Omlouváme se, nastala vnitřní chyba"
 
-#: ../app/controllers/articles_controller.php:15
+#: ../app/controllers/articles_controller.php:17
 #, php-format
 msgid "Articles tagged with <em>%s</em>"
 msgstr "Články se štítkem <em>%s</em>"
@@ -2107,7 +2114,7 @@ msgstr "Slevový kupón byl přidán"
 #: ../app/controllers/baskets_controller.php:91
 #: ../app/controllers/baskets_controller.php:106
 #: ../app/controllers/baskets_controller.php:166
-#: ../app/controllers/orders_controller.php:130
+#: ../app/controllers/orders_controller.php:131
 msgid "Shopping basket"
 msgstr "Nákupní košík"
 
@@ -2176,7 +2183,7 @@ msgstr ""
 "Změnil se obsah nákupního košíku. Prohlédněte si rekapitulaci ještě jednou a "
 "dokončete objednávku."
 
-#: ../app/controllers/checkouts_controller.php:244
+#: ../app/controllers/checkouts_controller.php:245
 #: ../app/controllers/delivery_service_branches_controller.php:101
 #: ../lib/delivery_services/src/app/controllers/delivery_service_branches_controller.php:101
 msgid "Nákupní košík"
@@ -2261,7 +2268,7 @@ msgstr "Změny byly uloženy"
 msgid "Doručovací adresa byla smazána"
 msgstr "Doručovací adresa byla smazána"
 
-#: ../app/controllers/delivery_addresses_controller.php:47
+#: ../app/controllers/delivery_addresses_controller.php:48
 msgid "Doručovací adresy"
 msgstr "Doručovací adresy"
 
@@ -2326,9 +2333,9 @@ msgstr "Zůstal jste přihlášen jako <em>%s</em>"
 msgid "Na takovou adresu newsletter nezasíláme"
 msgstr "Na takovou adresu newsletter nezasíláme"
 
-#: ../app/controllers/newsletter_subscribe_deletion_requests_controller.php:21
-#: ../app/controllers/newsletter_subscribers_controller.php:26
+#: ../app/controllers/newsletter_subscribe_deletion_requests_controller.php:22
 #: ../app/controllers/newsletter_subscribers_controller.php:27
+#: ../app/controllers/newsletter_subscribers_controller.php:28
 msgid "Odhlášení od newsletteru"
 msgstr "Odhlášení od newsletteru"
 
@@ -2364,7 +2371,7 @@ msgstr ""
 msgid "Objednávka byla dokončena"
 msgstr "Objednávka byla dokončena"
 
-#: ../app/controllers/orders_controller.php:125
+#: ../app/controllers/orders_controller.php:126
 msgid ""
 "Pro zobrazení objednávek se přihlaste svým přihlašovacím jménem a heslem"
 msgstr ""
@@ -2424,10 +2431,6 @@ msgstr "Úhrada objednávky"
 #, php-format
 msgid "Vyhledávání: „%s“"
 msgstr "Vyhledávání: „%s“"
-
-#: ../app/controllers/sitemaps_controller.php:13
-msgid "Sitemap"
-msgstr "Mapa stránek"
 
 #: ../app/controllers/stores_controller.php:5
 msgid "List of stores"
@@ -2677,12 +2680,12 @@ msgstr "Tento způsob dopravy neexistuje"
 msgid "Choose pickup place for selected delivery method"
 msgstr "Vyberte výdejní místo pro vybraný způsob doručení"
 
-#: ../app/fields/delivery_method_at_checkout_field.php:110
-#: ../app/fields/delivery_method_at_checkout_field.php:112
+#: ../app/fields/delivery_method_at_checkout_field.php:117
+#: ../app/fields/delivery_method_at_checkout_field.php:119
 msgid "dle země doručení"
 msgstr "dle země doručení"
 
-#: ../app/fields/delivery_method_at_checkout_field.php:112
+#: ../app/fields/delivery_method_at_checkout_field.php:119
 #, php-format
 msgid "cena od %s"
 msgstr "cena od %s"
@@ -3324,108 +3327,108 @@ msgstr "Propagace produktu"
 msgid "Doprava zdarma"
 msgstr "Doprava zdarma"
 
-#: ../app/models/basket.php:733
+#: ../app/models/basket.php:741
 msgid "Košík je prázdný"
 msgstr "Košík je prázdný"
 
-#: ../app/models/basket.php:743
+#: ../app/models/basket.php:751
 #, php-format
 msgid "Produkt <em>%s (%s)</em> byl vyřazen z nabídky"
 msgstr "Produkt <em>%s (%s)</em> byl vyřazen z nabídky"
 
-#: ../app/models/basket.php:745 ../app/models/basket.php:757
-#: ../app/models/basket.php:772
+#: ../app/models/basket.php:753 ../app/models/basket.php:765
+#: ../app/models/basket.php:780
 msgid "odebrat z košíku"
 msgstr "odebrat z košíku"
 
-#: ../app/models/basket.php:755
+#: ../app/models/basket.php:763
 #, php-format
 msgid "Produkt <em>%s (%s)</em> byl vyřazen z našeho ceníku"
 msgstr "Produkt <em>%s (%s)</em> byl vyřazen z našeho ceníku"
 
-#: ../app/models/basket.php:770
+#: ../app/models/basket.php:778
 #, php-format
 msgid "Produkt <em>%s (%s)</em> není skladem"
 msgstr "Produkt <em>%s (%s)</em> není skladem"
 
-#: ../app/models/basket.php:780
+#: ../app/models/basket.php:788
 #, php-format
 msgid "Produkt <em>%s (%s)</em> lze objednat v počtu nejvýše: %s"
 msgstr "Produkt <em>%s (%s)</em> lze objednat v počtu nejvýše: %s"
 
-#: ../app/models/basket.php:782 ../app/models/basket.php:792
-#: ../app/models/basket.php:803
+#: ../app/models/basket.php:790 ../app/models/basket.php:800
+#: ../app/models/basket.php:811
 #, php-format
 msgid "změnit množství na %s"
 msgstr "změnit množství na %s"
 
-#: ../app/models/basket.php:790
+#: ../app/models/basket.php:798
 #, php-format
 msgid "Produkt <em>%s (%s)</em> lze objednat v počtu nejméně: %s"
 msgstr "Produkt <em>%s (%s)</em> lze objednat v počtu nejméně: %s"
 
-#: ../app/models/basket.php:801
+#: ../app/models/basket.php:809
 #, php-format
 msgid "Množství u produktu <em>%s (%s)</em> musí být násobkem čísla %s"
 msgstr "Množství u produktu <em>%s (%s)</em> musí být násobkem čísla %s"
 
-#: ../app/models/basket.php:815
+#: ../app/models/basket.php:823
 #, php-format
 msgid "odstranit voucher"
 msgstr "odstranit voucher"
 
-#: ../app/models/basket.php:823
+#: ../app/models/basket.php:831
 msgid "Celková cena nesmí být záporná. Přihoďte do košíku ještě něco malého :)"
 msgstr ""
 "Celková cena nesmí být záporná. Přihoďte do košíku ještě něco malého :)"
 
-#: ../app/models/basket.php:824 ../app/models/basket.php:830
+#: ../app/models/basket.php:832 ../app/models/basket.php:838
 #, php-format
 msgid "přejít do katalogu"
 msgstr "přejít do katalogu"
 
-#: ../app/models/basket.php:829
+#: ../app/models/basket.php:837
 #, php-format
 msgid ""
 "Celková cena musí být alespoň %s. Přihoďte do košíku ještě něco malého :)"
 msgstr ""
 "Celková cena musí být alespoň %s. Přihoďte do košíku ještě něco malého :)"
 
-#: ../app/models/basket.php:859
+#: ../app/models/basket.php:867
 #, php-format
 msgid "Doručovací metoda <em>%s</em> nemůže být vybrána"
 msgstr "Doručovací metoda <em>%s</em> nemůže být vybrána"
 
-#: ../app/models/basket.php:860 ../app/models/basket.php:867
+#: ../app/models/basket.php:868 ../app/models/basket.php:875
 msgid "vyberte jinou metodu"
 msgstr "vyberte jinou metodu"
 
-#: ../app/models/basket.php:866
+#: ../app/models/basket.php:874
 #, php-format
 msgid "Platební metoda <em>%s</em> nemůže být vybrána"
 msgstr "Platební metoda <em>%s</em> nemůže být vybrána"
 
-#: ../app/models/basket.php:874
+#: ../app/models/basket.php:882
 msgid "Výdejní místo pro doručení objednávky nebylo vybráno"
 msgstr "Výdejní místo pro doručení objednávky nebylo vybráno"
 
-#: ../app/models/basket.php:875
+#: ../app/models/basket.php:883
 msgid "vyberte výdejní místo"
 msgstr "vyberte výdejní místo"
 
-#: ../app/models/basket.php:887
+#: ../app/models/basket.php:895
 msgid "Objednávku nelze doručit na danou doručovací adresu"
 msgstr "Objednávku nelze doručit na danou doručovací adresu"
 
-#: ../app/models/basket.php:888
+#: ../app/models/basket.php:896
 msgid "upravte doručovací adresu"
 msgstr "upravte doručovací adresu"
 
-#: ../app/models/basket.php:895
+#: ../app/models/basket.php:903
 msgid "Vybrané výdejní místo pro doručení objednávky již není aktivní"
 msgstr "Vybrané výdejní místo pro doručení objednávky již není aktivní"
 
-#: ../app/models/basket.php:896
+#: ../app/models/basket.php:904
 msgid "vyberte jiné výdejní místo"
 msgstr "vyberte jiné výdejní místo"
 
@@ -3532,34 +3535,34 @@ msgstr "Odložte další pokus o přihlášení o %s vteřin"
 msgid "Delay the next sign-in attempt for %s minutes and %s seconds"
 msgstr "Odložte další pokus o přihlášení o %s minuty a %s vteřin"
 
-#: ../app/models/order.php:717
+#: ../app/models/order.php:744
 #, php-format
 msgid "Poznámka k doručovací adrese: %s"
 msgstr "Poznámka k doručovací adrese: %s"
 
-#: ../app/models/order.php:718
+#: ../app/models/order.php:745
 #, php-format
 msgid "Poznámka k fakturační adrese: %s"
 msgstr "Poznámka k fakturační adrese: %s"
 
-#: ../app/models/order.php:778
+#: ../app/models/order.php:805
 msgid "Chybí číslo objednávky"
 msgstr "Chybí číslo objednávky"
 
-#: ../app/models/order.php:788
+#: ../app/models/order.php:815
 msgid "Objednávka nebyla nalezena v systému"
 msgstr "Objednávka nebyla nalezena v systému"
 
-#: ../app/models/order.php:822
+#: ../app/models/order.php:849
 msgid "Chybí číslo zásilky"
 msgstr "Chybí číslo zásilky"
 
-#: ../app/models/order.php:832
+#: ../app/models/order.php:859
 #, php-format
 msgid "Hodnota %s nevypadá jako číslo zásilky"
 msgstr "Hodnota %s nevypadá jako číslo zásilky"
 
-#: ../app/models/order.php:848
+#: ../app/models/order.php:875
 msgid "Zásilka již byla importovaná"
 msgstr "Zásilka již byla importovaná"
 
@@ -3771,6 +3774,16 @@ msgstr "Objednávka č. %s v e-shopu %s"
 #, php-format
 msgid "obj. %s"
 msgstr "obj. %s"
+
+#~ msgid ""
+#~ "Pokud nadále nechcete dostávat zprávy o našich novinkách, můžete se z "
+#~ "odběru odhlásit na adrese:"
+#~ msgstr ""
+#~ "Pokud nadále nechcete dostávat zprávy o našich novinkách, můžete se z "
+#~ "odběru odhlásit na adrese:"
+
+#~ msgid "Recent articles"
+#~ msgstr "Nejnovější články"
 
 #~ msgid "Welcome!"
 #~ msgstr "Vítejte!"
