@@ -94,6 +94,8 @@ class TcOrderWithdrawalRequest extends TcBase {
 	}
 
 	function test_ReasonsOfOrderReturningChoices(){
+		$original_reasons = OrderWithdrawalRequest::$REASONS;
+
 		OrderWithdrawalRequest::$REASONS = [
 			"no_reason_given" => [
 				"title" => "No reason given",
@@ -136,6 +138,23 @@ class TcOrderWithdrawalRequest extends TcBase {
 			"reason_2" => "Reason #2",
 			"reason_unknown" => "reason_unknown",
 		],$owr->getReasons());
+
+		OrderWithdrawalRequest::$REASONS = $original_reasons;
+	}
+
+	function test_ReasonsOfOrderReturningChoices_respects_locale_switched_after_class_was_loaded(){
+		$lang = "cs";
+		Atk14Locale::Initialize($lang);
+		$choices = OrderWithdrawalRequest::ReasonsOfOrderReturningChoices();
+		$this->assertEquals("Odstoupení od smlouvy bez udání důvodu",$choices["no_reason_given"]);
+
+		// Switching locale *after* OrderWithdrawalRequest was already loaded/used must still
+		// be reflected - titles must not be translated/cached once at class-load time.
+		$lang = "en";
+		Atk14Locale::Initialize($lang);
+
+		$choices = OrderWithdrawalRequest::ReasonsOfOrderReturningChoices();
+		$this->assertEquals("Withdrawal from the contract without giving a reason",$choices["no_reason_given"]);
 	}
 
 	function _createOrder($values =  []){

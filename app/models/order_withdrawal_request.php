@@ -1,7 +1,7 @@
 <?php
 class OrderWithdrawalRequest extends ApplicationModel {
 
-	public static $REASONS = [];
+	public static $REASONS = null; // an array, or a callable returning one - see the bottom of this file / Reasons()
 	public static $WITHDRAWAL_REQUEST_DAYS = 14; // lhůta pro podání žádosti o odstoupení od smlouvy
 	public static $RETURN_GOODS_DAYS = 14; // lhůta pro odeslání vráceného zboží zpět
 	public static $REFUND_DAYS = 14; // lhůta pro vrácení peněz
@@ -100,8 +100,18 @@ class OrderWithdrawalRequest extends ApplicationModel {
 		return true;	
 	}
 
+	// Resolved freshly on every call (rather than cached) so that, when $REASONS is a
+	// callable, titles get translated using whichever locale is active at call time.
+	static function Reasons(){
+		if(is_callable(self::$REASONS)){
+			return call_user_func(self::$REASONS);
+		}
+
+		return self::$REASONS ?: [];
+	}
+
 	static function ReasonsOfOrderReturningChoices($active_choices_only = false){
-		$out = self::$REASONS;
+		$out = self::Reasons();
 
 		// Filtering out inactive choices
 		if($active_choices_only){
@@ -138,7 +148,8 @@ class OrderWithdrawalRequest extends ApplicationModel {
 	}
 }
 
-OrderWithdrawalRequest::$REASONS = [
+OrderWithdrawalRequest::$REASONS = function(){
+return [
 	"no_reason_given" => [
 		"title" => _("Odstoupení od smlouvy bez udání důvodu"),
 		"active" => true,
@@ -176,3 +187,4 @@ OrderWithdrawalRequest::$REASONS = [
 		"active" => true,
 	],
 ];
+};
