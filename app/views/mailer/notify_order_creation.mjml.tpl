@@ -47,57 +47,53 @@
 				</mj-column>
 			</mj-section>
 
-			{foreach $order->getItems() as $item}
-				{render partial="partials/order_item.mjml" item=$item}
-			{/foreach}
-
-			<mj-section>
-					<mj-group>
-						<mj-column padding="0" width="50%"><mj-text>{t}Cena celkem{/t}</mj-text></mj-column>
-						<mj-column padding="0" width="50%"><mj-text align="right">{!$order->getItemsPriceInclVat()|display_price:"$currency"}</mj-text></mj-column>
-					</mj-group>
-				</mj-section>
-
-				{foreach $order->getVouchers() as $voucher}
-				<mj-section>
-					<mj-group>
-						<mj-column padding="0" width="50%"><mj-text>{$voucher->getDescription()} {$voucher}</mj-text></mj-column>
-						<mj-column padding="0" width="50%"><mj-text align="right">{if $voucher->getDiscountAmount()}-{!$voucher->getDiscountAmount()|display_price:"$currency"}{/if}</mj-text></mj-column>
-					</mj-group>
-				</mj-section>
-			{/foreach}
-			
-			{foreach $order->getCampaigns() as $campaign}
-				{if $campaign->getDiscountAmount()}
-					<mj-section>
-						<mj-group>
-							<mj-column padding="0" width="50%"><mj-text>{$campaign}</mj-text></mj-column>
-							<mj-column padding="0" width="50%"><mj-text align="right">-{!$campaign->getDiscountAmount()|display_price:"$currency"}</mj-text></mj-column>
-						</mj-group>
-					</mj-section>
-				{/if}
-			{/foreach}
-		
-			
-			<mj-section>
-				<mj-group>
-					<mj-column padding="0" width="50%"><mj-text>{t}Doprava{/t}</mj-text></mj-column>
-					<mj-column padding="0" width="50%"><mj-text align="right">{!$order->getShippingFeeInclVat()|display_price:"$currency"|default:$mdash}</mj-text></mj-column>
-				</mj-group>
-			</mj-section>
-			
-			<mj-section>
-				<mj-column width="100%">
-					<mj-divider mj-class="thin"></mj-divider>
+			<mj-section mj-class="order-item">
+				<mj-column width="100%" padding="0">
+					<mj-table padding-top="0">
+						{foreach $order->getItems() as $item}
+							{render partial="partials/order_item.mjml" item=$item}
+						{/foreach}
+					</mj-table>
 				</mj-column>
 			</mj-section>
+
+			{* The label takes all the free space, the price never wraps. Styles are inline since some Gmail variants drop the <style> element. *}
+			{assign label_style "padding: 10px 15px 10px 0; vertical-align: top;"}
+			{assign price_style "padding: 10px 0; vertical-align: top; text-align: right; white-space: nowrap;"}
+			{assign total_style "border-top: 1px solid #999;"}
 			<mj-section>
-				<mj-group>
-					<mj-column padding="0" width="50%"><mj-text>{t}Celkem k úhradě{/t}</mj-text></mj-column>
-					<mj-column padding="0" width="50%"><mj-text align="right"><strong>{!$order->getPriceToPay()|display_price:"$currency,summary=auto"}{if is_null($order->getShippingFeeInclVat())}<sup>*</sup>{/if}</strong></mj-text></mj-column>
-				</mj-group>
+				<mj-column width="100%" padding="0">
+					<mj-table padding-top="0" padding-bottom="0">
+						<tr>
+							<td align="left" style="{$label_style}">{t}Cena celkem{/t}</td>
+							<td align="right" style="{$price_style}">{!$order->getItemsPriceInclVat()|display_price:"$currency"}</td>
+						</tr>
+						{foreach $order->getVouchers() as $voucher}
+						<tr>
+							<td align="left" style="{$label_style}">{$voucher->getDescription()} {$voucher}</td>
+							<td align="right" style="{$price_style}">{if $voucher->getDiscountAmount()}-{!$voucher->getDiscountAmount()|display_price:"$currency"}{/if}</td>
+						</tr>
+						{/foreach}
+						{foreach $order->getCampaigns() as $campaign}
+						{if $campaign->getDiscountAmount()}
+						<tr>
+							<td align="left" style="{$label_style}">{$campaign}</td>
+							<td align="right" style="{$price_style}">-{!$campaign->getDiscountAmount()|display_price:"$currency"}</td>
+						</tr>
+						{/if}
+						{/foreach}
+						<tr>
+							<td align="left" style="{$label_style}">{t}Doprava{/t}</td>
+							<td align="right" style="{$price_style}">{!$order->getShippingFeeInclVat()|display_price:"$currency"|default:$mdash}</td>
+						</tr>
+						<tr>
+							<td align="left" style="{$label_style} {$total_style}">{t}Celkem k úhradě{/t}</td>
+							<td align="right" style="{$price_style} {$total_style}"><strong>{!$order->getPriceToPay()|display_price:"$currency,summary=auto"}{if is_null($order->getShippingFeeInclVat())}<sup>*</sup>{/if}</strong></td>
+						</tr>
+					</mj-table>
+				</mj-column>
 			</mj-section>
-			
+
 			{if is_null($order->getShippingFeeInclVat())}
 				<mj-section>
 					<mj-column padding="0">
@@ -125,6 +121,10 @@
 					</mj-text>
 					<mj-divider mj-class="thin"></mj-divider>
 				</mj-column>
+			</mj-section>
+
+			{* Widths of columns in one section must not exceed 100 % in total, Outlook doesn't wrap them *}
+			<mj-section>
 				<mj-column width="50%" padding-top="0" padding-bottom="0">
 					<mj-text mj-class="smalltext">
 						<strong>{t}Fakturační adresa{/t}</strong><br>

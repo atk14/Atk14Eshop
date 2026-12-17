@@ -9,10 +9,6 @@
 				color: {$text_color};
 				text-decoration:none;
 			}
-			a.bodycolor:hover, a.muted:hover {
-				text-decoration:underline;
-				color: {$link_color};
-			}
 			a.muted {
 				color: #666;
 				text-decoration:none;
@@ -49,6 +45,26 @@
 			.footertext a {
 				color: {$footer_link_color};
 				text-decoration: underline;
+			}
+		</mj-style>
+		// Rules that cannot be inlined (e.g. :hover, @media); !important is needed to override inlined styles
+		<mj-style>
+			a.bodycolor:hover, a.muted:hover {
+				text-decoration:underline !important;
+				color: {$link_color} !important;
+			}
+			@media only screen and (max-width:479px) {
+				.order-item__image, .order-item__text, .order-item__price {
+					display: block !important;
+					width: auto !important;
+				}
+				.order-item__image, .order-item__text {
+					border-bottom: 0 !important;
+					padding-bottom: 0 !important;
+				}
+				.order-item__image--empty {
+					display: none !important;
+				}
 			}
 		</mj-style>
 		<mj-attributes>
