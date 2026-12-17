@@ -14,12 +14,12 @@
 						{if $product->getCard()->containsTag($tag_digital_product)}
 							<br><small><span class="badge badge-pill badge-secondary">{$tag_digital_product->getTagLocalized()}</span></small>
 						{/if}
-						<span class="d-block d-lg-none table-products__id"><span class="property__key">{t}Kód{/t}</span>{$product->getCatalogId()}</span>
+						<span class="d-block d-lg-none table-products__id"><span class="property__key">{t}Kód{/t}</span>{$product|catalog_id}</span>
 					</td>
-					<td class="table-products__id"><span class="d-none d-lg-inline">{$product->getCatalogId()}</span></td>
+					<td class="table-products__id"><span class="d-none d-lg-inline">{$product|catalog_id}</span></td>
 					<td class="js--unit_price table-products__unit-price"><span class="property__key">{if $incl_vat}{t}Jedn. cena{/t}{else}{t}Jedn. cena bez DPH{/t}{/if}</span> {render partial="baskets/unit_price" unit=$product->getUnit()}</td>
 					{if !$incl_vat}
-					<td class="table-products__vat-percent"><span class="property__key">{t escape=no}%&nbsp;DPH{/t}</span>{if $price}{$item->getVatPercent()}{/if}</td>
+					<td class="table-products__vat-percent"><span class="property__key">{t escape=no}%&nbsp;DPH{/t}</span>{if $price}{$item->getVatPercent()}&nbsp;%{/if}</td>
 					{/if}
 					<td class="table-products__amount" data-url="{link_to namespace="api" controller="basket_items" action="add" product=$product->getId() format='json'}">
 						<span class="property__key">{t}Množství{/t}</span>
