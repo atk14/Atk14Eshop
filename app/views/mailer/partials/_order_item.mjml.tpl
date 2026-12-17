@@ -1,60 +1,30 @@
+{*
+ * Renders a single table row, so it has to be placed inside <mj-table>.
+ *
+ * Styles are written inline intentionally: some Gmail variants drop the <style> element.
+ * On small screens the cells are stacked, see .order-item__* in layout/_styles.mjml.tpl
+ *}
 {assign product $item->getProduct()}
-{if $product->getCode()=="price_rounding"}	
-
-	<mj-section mj-class="order-item">
-		<mj-column width="15%" padding-top="0" padding-right="0">
-		</mj-column>
-		<mj-column width="60%" padding-top="0" padding-bottom="0">
-			<mj-text>
-				<p class="compact">
-					<span class="bodycolor"><strong>{!$product->getName()}</strong><br /></span>
-				</p>
-			</mj-text>
-		</mj-column>
-		<mj-column width="25%" padding-top="0" padding-bottom="0" padding-left="0">
-			<mj-text>
-				<p class="item-price small compact nomargin">
-					<span class="currency-main">{!$item->getPriceInclVat()|display_price:"$currency"}</span>
-				</p>
-			</mj-text>
-		</mj-column>
-		<mj-column width="100%" padding="0">
-			<mj-divider mj-class="thin"></mj-divider>
-		</mj-column>
-	</mj-section>
-
+{assign cell_style "padding: 10px 0; border-bottom: 1px solid #999; vertical-align: top;"}
+{if $product->getCode()=="price_rounding"}
+<tr>
+	<td width="75" class="order-item__image order-item__image--empty" style="{$cell_style}">&nbsp;</td>
+	<td align="left" class="order-item__text" style="{$cell_style}"><strong>{!$product->getName()}</strong></td>
+	<td width="130" align="right" class="order-item__price" style="{$cell_style} text-align: right; font-weight: bold;">{!$item->getPriceInclVat()|display_price:"$currency"}</td>
+</tr>
 {else}
-	{assign var="product_link" value = $product|link_to_product:"with_hostname=$default_domain"}
-	{assign var="product_image" value = $product->getImage()|img_url:"60x60xffffff"}
-	
-	<mj-section mj-class="order-item">
-		<mj-column width="15%" padding-top="0" padding-right="0">
-			<!-- htmlonly -->{* tato znacka se pouziva pri konverzi HTML textu do plain text *}
-			<mj-image src="{!$product_image}" alt="" width="60px" align="left" padding-right="0" padding-bottom="0" href="{!$product_link}"></mj-image>
-			<!-- /htmlonly -->
-		</mj-column>
-		<mj-column width="60%" padding-top="0" padding-bottom="0">
-			<mj-text>
-				<p class="compact">
-					<a href="{!$product_link}" class="bodycolor"><strong>{!$product->getName()}</strong><br /></a>
-				</p>
-				<p class="small compact">
-					{t}Kód{/t}: {$product->getCatalogId()}<br />
-					{t}Jedn. cena{/t}: {!$item->getUnitPriceInclVat()|display_price:"$currency"}<br />
-					{t}Množství{/t}: {$item->getAmount()} {$product->getUnit()}
-				</p>
-			</mj-text>
-		</mj-column>
-		<mj-column width="25%" padding-top="0" padding-bottom="0" padding-left="0">
-			<mj-text>
-				<p class="item-price small compact nomargin">
-					<span class="currency-main">{!$item->getPriceInclVat()|display_price:"$currency"}</span>
-				</p>
-			</mj-text>
-		</mj-column>
-		<mj-column width="100%" padding="0">
-			<mj-divider mj-class="thin"></mj-divider>
-		</mj-column>
-	</mj-section>
-	
+{assign var="product_link" value=$product|link_to_product:"with_hostname=$default_domain"}
+{assign var="product_image" value=$product->getImage()|img_url:"60x60xffffff"}
+<tr>
+	<td width="75" class="order-item__image{if !$product_image} order-item__image--empty{/if}" style="{$cell_style}">{if $product_image}<a href="{!$product_link}"><img src="{!$product_image}" alt="" width="60" style="display: block; width: 60px; height: auto; border: 0;"></a>{else}&nbsp;{/if}</td>
+	<td align="left" class="order-item__text" style="{$cell_style}">
+		<a href="{!$product_link}" class="bodycolor" style="color: {$text_color}; text-decoration: none;"><strong>{!$product->getName()}</strong></a><br>
+		<span style="font-size: 14px;">
+			{t}Kód{/t}: {$product->getCatalogId()}<br>
+			{t}Jedn. cena{/t}: {!$item->getUnitPriceInclVat()|display_price:"$currency"}<br>
+			{t}Množství{/t}: {$item->getAmount()} {$product->getUnit()}
+		</span>
+	</td>
+	<td width="130" align="right" class="order-item__price" style="{$cell_style} text-align: right; font-weight: bold;">{!$item->getPriceInclVat()|display_price:"$currency"}</td>
+</tr>
 {/if}
