@@ -36,7 +36,7 @@
 	*}
 	{* <td class="text-sm-right"><span class="table-hint-xs">{t}Faktura{/t}</span>{a}{t}Faktura{/t} #######{/a}</td> *}
 	<td>
-		{if OrderWithdrawalRequest::CanOrderBeWithdrawn($order)}
+		{if ORDER_WITHDRAWAL_REQUESTS_ENABLED && OrderWithdrawalRequest::CanOrderBeWithdrawn($order)}
 			<a href="{link_to action="order_withdrawal_requests/create_new" order_no=$order->getOrderNo()}" class="btn btn-outline-primary">{t}Odstoupit od smlouvy{/t}</a>
 		{elseif OrderWithdrawalRequest::FindFirst("order_id",$order)}
 			<em>{t}Odstoupeno od smlouvy{/t}</em>

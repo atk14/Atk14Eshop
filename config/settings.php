@@ -133,6 +133,8 @@ definedef("INVOICES_DIRECTORY",__DIR__ . "/../data/invoices/");
 definedef("CUSTOMER_REVIEWS_ENABLED",false);
 definedef("CUSTOMER_REVIEWS_AUTOMATIC_PUBLICATION",true);
 
+definedef("ORDER_WITHDRAWAL_REQUESTS_ENABLED",true);
+
 definedef("PRODUCT_RECOMMENDATIONS_ENABLED",true);
 
 // Kod tuzemske zeme (jejiz sazby DPH jsou ve vat_rates). Pouziva se jen jako popisek pri

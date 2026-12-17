@@ -105,6 +105,9 @@ class OrderWithdrawalRequestsController extends ApplicationController {
 	}
 
 	function _before_filter(){
+		if(!ORDER_WITHDRAWAL_REQUESTS_ENABLED){
+			return $this->_execute_action("error404");
+		}
 		$this->head_tags->setMetaTag("robots","noindex,noarchive");
 	}
 
