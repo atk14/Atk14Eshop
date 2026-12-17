@@ -22,6 +22,12 @@ class TcOrderWithdrawalRequests extends TcBase {
 		$ctrl = $client->post("order_withdrawal_requests/create_new",[
 			"order_no" => "XXXX",
 		]);
+
+		if(defined("ORDER_WITHDRAWAL_REQUESTS_ENABLED") && !constant("ORDER_WITHDRAWAL_REQUESTS_ENABLED")){
+			$this->assertEquals(404,$client->getStatusCode());
+			return;
+		}
+
 		$this->assertEquals(200,$client->getStatusCode());
 		$this->assertEquals([_("Taková objednávka neexistuje")],array_flatten($ctrl->form->get_errors()));
 		// spravne cislo, ale objednavka uz zadost ma
