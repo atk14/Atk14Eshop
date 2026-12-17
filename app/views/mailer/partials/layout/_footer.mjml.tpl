@@ -1,14 +1,5 @@
 		
 		{assign eshop Store::FindByCode("eshop")}
-		{if 'app.contact.social.facebook'|system_parameter}{assign show_fb true}{/if}
-		{if 'app.contact.social.instagram'|system_parameter}{assign show_ig true}{/if}
-		{if 'app.contact.social.linkedin'|system_parameter}{assign show_li true}{/if}
-		{if 'app.contact.social.pinterest'|system_parameter}{assign show_pi true}{/if}
-		{if 'app.contact.social.snapchat'|system_parameter}{assign show_sn true}{/if}
-		{if 'app.contact.social.twitter'|system_parameter}{assign show_tw true}{/if}
-		{if 'app.contact.social.vimeo'|system_parameter}{assign show_vm true}{/if}
-		{if 'app.contact.social.youtube'|system_parameter}{assign show_yt true}{/if}
-		{if 'app.contact.social.soundcloud'|system_parameter}{assign show_sc true}{/if}
 		{assign stores Store::FindAll("visible AND (code IS NULL OR code!='eshop')",[])}
 		{assign email $region->getEmail()}
 		{assign phone_number "app.contact.phone"|system_parameter|replace:' ':''|replace:".":""}
@@ -24,86 +15,67 @@
 			</mj-column>
 		</mj-section>
 
+		{*
+		 * Contact and social links are side by side when there is enough space, otherwise they are stacked.
+		 * It works without the <style> element, see the explanation in partials/_order_item.mjml.tpl
+		 * The class column-half is a fallback for clients not supporting calc().
+		 *}
+		{assign footer_column_style "display: inline-block; width: 100%; width: calc((480px - 100%) * 480); min-width: 50%; max-width: 100%; vertical-align: top;"}
+		{assign footer_text_style "margin: 0 0 16px 0; font-size: 14px; line-height: 1.5; color: $footer_color;"}
+		{assign footer_link_style "color: $footer_link_color; text-decoration: underline;"}
 		<mj-section mj-class="footer" css-class="footer">
-			<mj-column>
-				<mj-text mj-class="footertext">
-					<p class="footertext">
-						<a href="{!$region->getDefaultUrl()}">{"app.name.official"|system_parameter}</a><br/>
-						{if $eshop}
-						{$eshop->getAddressStreet()}<br/>
-						{if $eshop->getAddressStreet2()}
-						{$eshop->getAddressStreet2()}<br/>
-						{/if}
-						{$eshop->getAddressZip()} {$eshop->getAddressCity()}<br/>
-						{/if}
-					</p>
-					<p class="footertext">
-						{t}E-mail:{/t} <a href="mailto:{$email}">{$email}</a>
-						{if $phone_number}
-							<br/>
-							{t}Tel:{/t} <a href="tel:{$phone_number}">{"app.contact.phone"|system_parameter|display_phone}</a>
-						{/if}
-					</p>
-				</mj-text>
-			</mj-column>
-			<mj-column>
-				<mj-social font-size="15px" icon-size="20px" mode="vertical" align="left" icon-padding="5px" text-padding="0">
-					<mj-raw><!-- htmlonly --></mj-raw>
-					{if $show_fb}
-					<mj-social-element name="facebook-noshare" href="{'app.contact.social.facebook'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/facebook.png">
-						Facebook
-					</mj-social-element>
-					{/if}
-
-					{if $show_ig}
-					<mj-social-element name="instagram-noshare" href="{'app.contact.social.instagram'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/instagram.png">
-						Instagram
-					</mj-social-element>
-					{/if}
-
-					{if $show_li}
-					<mj-social-element name="linkedin-noshare" href="{'app.contact.social.linkedin'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/linkedin.png">
-						LinkedIn
-					</mj-social-element>
-					{/if}
-
-					{if $show_pi}
-					<mj-social-element name="pinterest-noshare" href="{'app.contact.social.pinterest'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/pinterest.png">
-						Pinterest
-					</mj-social-element>
-					{/if}
-
-					{if $show_sn}
-					<mj-social-element name="snapchat-noshare" href="{'app.contact.social.snapchat'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/snapchat.png">
-						Snapchat
-					</mj-social-element>
-					{/if}
-
-					{if $show_tw || $show_x}
-					<mj-social-element name="x-noshare" href="{'app.contact.social.twitter'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/x.png">
-						X
-					</mj-social-element>
-					{/if}
-
-					{if $show_vm}
-					<mj-social-element name="vimeo-noshare" href="{'app.contact.social.vimeo'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/vimeo.png">
-						Vimeo
-					</mj-social-element>
-					{/if}
-
-					{if $show_yt}
-					<mj-social-element name="youtube-noshare" href="{'app.contact.social.youtube'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/youtube.png">
-						YouTube
-					</mj-social-element>
-					{/if}
-
-					{if $show_sc}
-					<mj-social-element name="soundcloud-noshare" href="{'app.contact.social.soundcloud'|system_parameter}" src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/soundcloud.png">
-						SoundCloud
-					</mj-social-element>
-					{/if}
-					<mj-raw><!-- /htmlonly --></mj-raw>
-				</mj-social>
+			<mj-column width="100%">
+				<mj-table>
+					<tr>
+						<td align="left" style="font-size: 0;">
+							<!--[if mso | IE]><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="550"><tr><td width="275" valign="top"><![endif]-->
+							<div class="column-half" style="{$footer_column_style}">
+								<p style="{$footer_text_style}">
+									<a href="{!$region->getDefaultUrl()}" style="{$footer_link_style}">{"app.name.official"|system_parameter}</a><br>
+									{if $eshop}
+									{$eshop->getAddressStreet()}<br>
+									{if $eshop->getAddressStreet2()}
+									{$eshop->getAddressStreet2()}<br>
+									{/if}
+									{$eshop->getAddressZip()} {$eshop->getAddressCity()}<br>
+									{/if}
+								</p>
+								<p style="{$footer_text_style}">
+									{t}E-mail:{/t} <a href="mailto:{$email}" style="{$footer_link_style}">{$email}</a>
+									{if $phone_number}
+										<br>
+										{t}Tel:{/t} <a href="tel:{$phone_number}" style="{$footer_link_style}">{"app.contact.phone"|system_parameter|display_phone}</a>
+									{/if}
+								</p>
+							</div>
+							<!--[if mso | IE]></td><td width="275" valign="top"><![endif]-->
+							<div class="column-half" style="{$footer_column_style}">
+								{foreach [
+									"facebook" => ["Facebook","facebook"],
+									"instagram" => ["Instagram","instagram"],
+									"linkedin" => ["LinkedIn","linkedin"],
+									"pinterest" => ["Pinterest","pinterest"],
+									"snapchat" => ["Snapchat","snapchat"],
+									"twitter" => ["X","x"],
+									"vimeo" => ["Vimeo","vimeo"],
+									"youtube" => ["YouTube","youtube"],
+									"soundcloud" => ["SoundCloud","soundcloud"]
+								] as $social_code => $social}
+								{assign social_url "app.contact.social.$social_code"|system_parameter}
+								{if $social_url}
+								<table role="presentation" border="0" cellpadding="0" cellspacing="0">
+									<tr>
+										<td width="20" style="padding: 9px;"><a href="{$social_url}" target="_blank"><img src="{$site_url}public/dist/images/socialicons--mailing/{$social_icons_theme}/png/{$social[1]}.png" alt="" width="20" height="20" style="display: block; border: 0;"></a></td>
+										<td style="font-size: 16px; line-height: 1.25;"><a href="{$social_url}" target="_blank" style="color: {$footer_link_color}; text-decoration: none;">{$social[0]}</a></td>
+									</tr>
+								</table>
+								{/if}
+								{/foreach}
+							</div>
+							<!--[if mso | IE]></td></tr></table><![endif]-->
+						</td>
+					</tr>
+				</mj-table>
 			</mj-column>
 		</mj-section>
 

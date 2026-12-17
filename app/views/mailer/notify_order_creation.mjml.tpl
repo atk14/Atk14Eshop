@@ -26,6 +26,17 @@
 </mj-section>
 		
 		
+		{*
+		 * Thunderbird ignores @media inside <style>, but it respects the media attribute.
+		 * Keep the widths in sync with .order-item__* in partials/layout/_styles.mjml.tpl
+		 *}
+		<mj-raw>
+			<style media="screen and (min-width:480px)">
+				.moz-text-html .order-item__image { width: 14% !important; }
+				.moz-text-html .order-item__text { width: 61% !important; }
+				.moz-text-html .order-item__price { width: 25% !important; }
+			</style>
+		</mj-raw>
 		<mj-wrapper mj-class="order-overview">
 			<mj-section>
 				<mj-column width="100%" padding="0">
@@ -123,19 +134,35 @@
 				</mj-column>
 			</mj-section>
 
-			{* Widths of columns in one section must not exceed 100 % in total, Outlook doesn't wrap them *}
+			{*
+			 * Addresses are side by side when there is enough space, otherwise they are stacked.
+			 * It works without the <style> element, see the explanation in partials/_order_item.mjml.tpl
+			 * The class column-half is a fallback for clients not supporting calc().
+			 *}
+			{assign address_style "display: inline-block; width: 100%; width: calc((480px - 100%) * 480); min-width: 50%; max-width: 100%; vertical-align: top; font-size: 14px; line-height: 1.5;"}
 			<mj-section>
-				<mj-column width="50%" padding-top="0" padding-bottom="0">
-					<mj-text mj-class="smalltext">
-						<strong>{t}Fakturační adresa{/t}</strong><br>
-						{render partial="shared/order/invoice_address"}
-					</mj-text>
-				</mj-column>
-				<mj-column width="50%">
-					<mj-text mj-class="smalltext">
-						<strong>{t}Dodací adresa{/t}</strong><br>
-						{render partial="shared/order/delivery_address"}
-					</mj-text>
+				<mj-column width="100%" padding="0">
+					<mj-table padding-top="0" padding-bottom="0">
+						<tr>
+							<td align="left" style="font-size: 0;">
+								<!--[if mso | IE]><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="550"><tr><td width="275" valign="top"><![endif]-->
+								<div class="column-half" style="{$address_style}">
+									<div style="padding: 10px 15px 10px 0;">
+										<strong>{t}Fakturační adresa{/t}</strong><br>
+										{render partial="shared/order/invoice_address"}
+									</div>
+								</div>
+								<!--[if mso | IE]></td><td width="275" valign="top"><![endif]-->
+								<div class="column-half" style="{$address_style}">
+									<div style="padding: 10px 0;">
+										<strong>{t}Dodací adresa{/t}</strong><br>
+										{render partial="shared/order/delivery_address"}
+									</div>
+								</div>
+								<!--[if mso | IE]></td></tr></table><![endif]-->
+							</td>
+						</tr>
+					</mj-table>
 				</mj-column>
 			</mj-section>
 			

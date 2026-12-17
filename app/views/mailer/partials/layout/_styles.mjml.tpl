@@ -53,17 +53,19 @@
 				text-decoration:underline !important;
 				color: {$link_color} !important;
 			}
-			@media only screen and (max-width:479px) {
-				.order-item__image, .order-item__text, .order-item__price {
-					display: block !important;
-					width: auto !important;
+			/* Thunderbird needs its own copy of these rules, see notify_order_creation.mjml.tpl */
+			@media only screen and (min-width:480px) {
+				.order-item__image {
+					width: 14% !important;
 				}
-				.order-item__image, .order-item__text {
-					border-bottom: 0 !important;
-					padding-bottom: 0 !important;
+				.order-item__text {
+					width: 61% !important;
 				}
-				.order-item__image--empty {
-					display: none !important;
+				.order-item__price {
+					width: 25% !important;
+				}
+				.column-half {
+					width: 50% !important;
 				}
 			}
 		</mj-style>
