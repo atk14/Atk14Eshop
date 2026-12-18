@@ -89,7 +89,10 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 	 */
 	function isVirtual(){
 		$required_tag = $this->getRequiredTag();
-		return $required_tag && $required_tag->getCode()=="digital_product";
+		return $required_tag && in_array($required_tag->getCode(),[
+			"digital_product",
+			"delivery_by_email",
+		]);
 	}
 
 	function multiplyPrice(){

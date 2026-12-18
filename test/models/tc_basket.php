@@ -488,10 +488,10 @@ class TcBasket extends TcBase {
 
 	/**
 	 * Pokud lze objednavku dorucit jen "virtualni" dopravou (napr. stazenim digitalniho
-	 * produktu), nema se ke kosiku pridat darkova kampan (campaigns.gift_product_id) -
-	 * darek by se fyzicky nedal dorucit.
+	 * produktu nebo dorucenim e-mailem), nema se ke kosiku pridat darkova kampan
+	 * (campaigns.gift_product_id) - darek by se fyzicky nedal dorucit.
 	 */
-	function test_getBasketCampaigns_no_gift_campaign_for_digital_only_basket(){
+	function test_getBasketCampaigns_no_gift_campaign_for_virtual_delivery_only_basket(){
 		Campaign::CreateNewRecord([
 			"regions" => '{"CR": true, "SK": true, "EU": true, "DEFAULT": true}',
 			"minimal_items_price_incl_vat" => 0.0,
@@ -521,6 +521,27 @@ class TcBasket extends TcBase {
 		$this->assertEquals(true,$digital_only_basket->onlyVirtualDeliveryMethodsAvailable());
 
 		$basket_campaigns = $digital_only_basket->getBasketCampaigns();
+		$this->assertEquals(0,sizeof($basket_campaigns));
+
+		$digital_only_basket->destroy();
+
+		// totez pro kosik jen s produktem dorucovanym e-mailem (napr. darkovy poukaz)
+		// -> jedinym moznym zpusobem doruceni je "Doruceni e-mailem"
+		$email_delivery = DeliveryMethod::GetInstanceByCode("email");
+		$this->assertEquals(true,$email_delivery->isVirtual());
+
+		$delivery_by_email = Tag::GetInstanceByCode("delivery_by_email");
+		$this->cards["book"]->getTagsLister()->add($delivery_by_email);
+
+		$email_only_basket = $this->_prepareEmptyBasket([
+			"user_id" => $this->users["kveta"],
+			"region_id" => Region::GetDefaultRegion(),
+		]);
+		$email_only_basket->addProduct($this->products["book"],1);
+
+		$this->assertEquals(true,$email_only_basket->onlyVirtualDeliveryMethodsAvailable());
+
+		$basket_campaigns = $email_only_basket->getBasketCampaigns();
 		$this->assertEquals(0,sizeof($basket_campaigns));
 	}
 
