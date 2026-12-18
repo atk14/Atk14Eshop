@@ -11,7 +11,8 @@ Schema.org JSON-LD markup for Google Search rich results, rendered as `<script t
 | Class | Schema.org type | Typical usage |
 |---|---|---|
 | `Article` | `Article` | Article detail page |
-| `Product` | `Product` | Card detail page |
+| `Product` | `Product` | Card detail page (non-book product types) |
+| `Book` | `Book` | Card detail page when `product_type.code = 'book'`; extends `Product` |
 | `Offer` | `Offer` | Single-variant card |
 | `AggregateOffer` | `AggregateOffer` | Multi-variant card |
 | `AggregateRating` | `AggregateRating` | Embedded inside `Product` |

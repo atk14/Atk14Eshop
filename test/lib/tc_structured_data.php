@@ -6,6 +6,8 @@
  * @fixture category_cards
  * @fixture pictures
  * @fixture users
+ * @fixture creators
+ * @fixture card_creators
  */
 class TcStructuredData extends TcBase {
 
@@ -299,6 +301,96 @@ class TcStructuredData extends TcBase {
 		$this->assertNotNull($out["description"]);
 		$this->assertIsString($out["description"]);
 		$this->assertLessThanOrEqual(5000, strlen(json_encode($out["description"])));
+	}
+
+	// --- Book ---
+
+	function test_book_type_is_book() {
+		$card = $this->cards["book"];
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertEquals("Book", $out["@type"]);
+	}
+
+	function test_book_has_no_sku_or_gtin() {
+		$card = $this->cards["book"];
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertArrayNotHasKey("sku", $out);
+		$this->assertArrayNotHasKey("gtin13", $out);
+	}
+
+	function test_book_has_no_brand_key() {
+		$card = $this->cards["book"];
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertArrayNotHasKey("brand", $out);
+	}
+
+	function test_book_single_author_is_object_not_array() {
+		$card = $this->cards["book"];
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertArrayHasKey("author", $out);
+		$this->assertIsArray($out["author"]);
+		// Single author must be a plain object, not a list of objects.
+		$this->assertArrayHasKey("@type", $out["author"]);
+		$this->assertEquals("Person", $out["author"]["@type"]);
+		$this->assertEquals("John Doe", $out["author"]["name"]);
+	}
+
+	function test_book_multiple_authors_is_array() {
+		$card = $this->cards["book"];
+		$author_role = \CreatorRole::GetInstanceByCode("author");
+		\CardCreator::CreateNewRecord([
+			"card_id" => $card,
+			"creator_id" => $this->creators["samantha_doe"],
+			"creator_role_id" => $author_role,
+			"is_main_creator" => true,
+		]);
+		\CardCreator::$MainCreators = null;
+
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertCount(2, $out["author"]);
+		$this->assertEquals("Person", $out["author"][0]["@type"]);
+	}
+
+	function test_book_isbn_from_technical_specification() {
+		$card = $this->cards["book"];
+		\TechnicalSpecification::CreateForCard($card, "isbn", "978-80-000-1234-5");
+
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertEquals("978-80-000-1234-5", $out["isbn"]);
+	}
+
+	function test_book_isbn_absent_when_no_technical_specification() {
+		$card = $this->cards["book"];
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertArrayNotHasKey("isbn", $out);
+	}
+
+	function test_book_publisher_from_brand() {
+		$card = $this->cards["book"];
+		$brand = \Brand::CreateNewRecord(["name" => "Albatros"]);
+		$card->s("brand_id", $brand);
+
+		$book = new \StructuredData\Element\Book($card);
+		$out = $book->toArray();
+		$this->assertArrayHasKey("publisher", $out);
+		$this->assertEquals("Organization", $out["publisher"]["@type"]);
+		$this->assertEquals("Albatros", $out["publisher"]["name"]);
+		$this->assertArrayNotHasKey("brand", $out);
+	}
+
+	function test_product_type_is_product_for_non_book() {
+		$card = $this->cards["coffee"];
+		$product = new \StructuredData\Element\Product($card);
+		$out = $product->toArray();
+		$this->assertEquals("Product", $out["@type"]);
+		$this->assertArrayHasKey("sku", $out);
 	}
 
 	// --- helpers ---
