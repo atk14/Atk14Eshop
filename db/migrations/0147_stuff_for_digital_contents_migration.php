@@ -15,7 +15,7 @@ class StuffForDigitalContentsMigration extends ApplicationMigration {
 			"code" => "digital_delivery",
 			"label_cs" => "Stažení digitálního produktu",
 			"label_en" => "Digital product download",
-			"logo" => "https://i.pupiq.net/i/65/65/94b/2e94b/276x276/K21inD_276x276_2e7fc2c12cf20eae.png",
+			"logo" => (string)Pupiq::CreateImage(__DIR__ . "/logos/digital_delivery.png"),
 			"price_incl_vat" => 0,
 			"regions" => '{"DEFAULT": true}',
 			"required_tag_id" => $tag,
