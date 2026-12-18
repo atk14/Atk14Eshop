@@ -10,6 +10,32 @@ class Product extends \StructuredData\BaseElement {
 		$this->item = $item;
 	}
 
+	protected function _getType() {
+		return "Product";
+	}
+
+	// Returns fields that identify the item: sku, gtin13, etc.
+	protected function _getIdentifierFields() {
+		$out = ["sku" => $this->item->getFirstProduct()->getCatalogId()]; /* @todo vybrat spravny produkt */
+		if ($_ean = (string)$this->item->getTechnicalSpecification("ean")) {
+			$out["gtin13"] = $_ean;
+		}
+		return $out;
+	}
+
+	// Returns the brand/publisher field, or empty array when not applicable.
+	protected function _getBrandField() {
+		if ($_brand = $this->item->getBrand()) {
+			return ["brand" => ["@type" => "Brand", "name" => "{$_brand}"]];
+		}
+		return [];
+	}
+
+	// Returns creator-related fields (author, illustrator, …), or empty array.
+	protected function _getCreatorFields() {
+		return [];
+	}
+
 	function toArray() {
 		if (!$this->item->getFirstProduct()) {
 			return null;
@@ -21,24 +47,16 @@ class Product extends \StructuredData\BaseElement {
 		$_description = json_decode($_description->toString()) ?? '';
 		$out = [
 			"@context" => "https://schema.org",
-			"@type" => "Product",
+			"@type" => $this->_getType(),
 			"name" => $this->item->getName(),
 			"description" => $_description,
-			"sku" => $this->item->getFirstProduct()->getCatalogId(), /* @todo vybrat spravny produkt */
 		];
-		if ($_ean = (string)$this->item->getTechnicalSpecification("ean")) {
-			$out["gtin13"] = $_ean;
-		}
+		$out += $this->_getIdentifierFields();
+		$out += $this->_getCreatorFields();
 		if ($_images = $this->item->getImages()) {
 			$out["image"] = array_map(function ($i) { return (new ImageObject($i))->toArray(); }, $_images);
 		}
-		if ($_brand = $this->item->getBrand()) {
-			$out["brand"] = [
-				"@type" => "Brand",
-				"name" => "{$_brand}",
-			];
-		}
-
+		$out += $this->_getBrandField();
 		if (count($this->item->getProducts())>1) {
 			$offers = new AggregateOffer($this->item, $this->options);
 		} else {
