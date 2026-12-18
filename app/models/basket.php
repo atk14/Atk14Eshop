@@ -620,18 +620,23 @@ class Basket extends BasketOrOrder {
 		}
 
 		// Napred hledame darky
-		$_conditions = $conditions;
-		$_bind_ar = $bind_ar;
-		$_conditions[] = "gift_product_id IS NOT NULL";
-		$campaigns = Campaign::FindAll([
-			"conditions" => $_conditions,
-			"bind_ar" => $_bind_ar,
-		],[
-			"use_cache" => true,
-		]);
-		$campaigns = $this->_filterOutInappropriateCampaigns($campaigns);
-		if($campaigns){
-			$out[] = new BasketCampaign($this,$campaigns[0]);
+		// Pokud lze objednavku dorucit jen "virtualni" dopravou (napr. zaslanim odkazu
+		// ke stazeni digitalniho obsahu), darek by se fyzicky nedal dorucit -> takove
+		// kampane vubec neuvazujeme.
+		if(!$this->onlyVirtualDeliveryMethodsAvailable()){
+			$_conditions = $conditions;
+			$_bind_ar = $bind_ar;
+			$_conditions[] = "gift_product_id IS NOT NULL";
+			$campaigns = Campaign::FindAll([
+				"conditions" => $_conditions,
+				"bind_ar" => $_bind_ar,
+			],[
+				"use_cache" => true,
+			]);
+			$campaigns = $this->_filterOutInappropriateCampaigns($campaigns);
+			if($campaigns){
+				$out[] = new BasketCampaign($this,$campaigns[0]);
+			}
 		}
 
 		// Pak hledame kampan s nejvyhodnejsi procentrni slevou
@@ -666,6 +671,23 @@ class Basket extends BasketOrOrder {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Je pro tento kosik jedinym myslitelnym zpusobem doruceni nejaka "virtualni" doprava
+	 * (napr. zaslani odkazu ke stazeni digitalniho obsahu), tj. zadne fyzicke doruceni zbozi?
+	 */
+	function onlyVirtualDeliveryMethodsAvailable(){
+		list($delivery_methods,) = ShippingCombination::GetAvailableMethods4Basket($this);
+		if(!$delivery_methods){ return false; }
+
+		foreach($delivery_methods as $delivery_method){
+			if(!$delivery_method->isVirtual()){
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	protected function _filterOutInappropriateCampaigns($campaigns){

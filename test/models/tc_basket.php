@@ -486,6 +486,44 @@ class TcBasket extends TcBase {
 		$this->assertEquals(true,$basket->freeShipping());
 	}
 
+	/**
+	 * Pokud lze objednavku dorucit jen "virtualni" dopravou (napr. stazenim digitalniho
+	 * produktu), nema se ke kosiku pridat darkova kampan (campaigns.gift_product_id) -
+	 * darek by se fyzicky nedal dorucit.
+	 */
+	function test_getBasketCampaigns_no_gift_campaign_for_digital_only_basket(){
+		Campaign::CreateNewRecord([
+			"regions" => '{"CR": true, "SK": true, "EU": true, "DEFAULT": true}',
+			"minimal_items_price_incl_vat" => 0.0,
+			"gift_product_id" => $this->products["fidorka"],
+			"gift_amount" => 1,
+			"gift_multiply" => true,
+		]);
+
+		$basket = $this->_prepareEmptyBasket(["user_id" => $this->users["kveta"]]);
+		$basket->addProduct($this->products["wooden_button"],5);
+
+		$this->assertEquals(false,$basket->onlyVirtualDeliveryMethodsAvailable());
+
+		$basket_campaigns = $basket->getBasketCampaigns();
+		$this->assertEquals(1,sizeof($basket_campaigns));
+
+		$basket->destroy();
+
+		// kosik jen s digitalnim produktem -> jedinym moznym zpusobem doruceni je "Stazeni digitalniho produktu"
+		// (ta ma nastavena jen region "DEFAULT", proto musi byt kosik v tomto regionu)
+		$digital_only_basket = $this->_prepareEmptyBasket([
+			"user_id" => $this->users["kveta"],
+			"region_id" => Region::GetDefaultRegion(),
+		]);
+		$digital_only_basket->addProduct($this->products["strih_v_pdf_formatu"],1);
+
+		$this->assertEquals(true,$digital_only_basket->onlyVirtualDeliveryMethodsAvailable());
+
+		$basket_campaigns = $digital_only_basket->getBasketCampaigns();
+		$this->assertEquals(0,sizeof($basket_campaigns));
+	}
+
 	function test_contains(){
 		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["czechoslovakia"]);
 

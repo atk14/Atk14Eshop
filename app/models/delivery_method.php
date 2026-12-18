@@ -80,6 +80,18 @@ class DeliveryMethod extends ApplicationModel implements Rankable, Translatable 
 		return Cache::Get("Store",$this->getPersonalPickupOnStoreId());
 	}
 
+	/**
+	 * Je tento zpusob doruceni "virtualni", tj. nejde o fyzicke doruceni zbozi
+	 * (napr. zaslani odkazu ke stazeni digitalniho obsahu)?
+	 *
+	 * Takova doprava je rozpoznatelna podle toho, ze je vyhrazena jen pro kosiky
+	 * s digitalnim obsahem (ma nastaveno pozadovane klicove slovo "digital_product").
+	 */
+	function isVirtual(){
+		$required_tag = $this->getRequiredTag();
+		return $required_tag && $required_tag->getCode()=="digital_product";
+	}
+
 	function multiplyPrice(){
 		return $this->g("multiply_price");
 	}
