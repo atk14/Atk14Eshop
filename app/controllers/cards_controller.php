@@ -68,9 +68,11 @@ class CardsController extends ApplicationController{
 		$bclist->addListItem($card);
 		$this->structured_data->addItem($bclist);
 		if(!($card->isDeleted() || !$card->isVisible())){
+			$this->structured_data->addItem(new Product($card, ["price_finder" => $this->price_finder, "basket" => $this->basket]));
 			$_pt = $card->getProductType();
-			$_sd_class = ($_pt && $_pt->getCode() === 'book') ? BookStructuredData::class : Product::class;
-			$this->structured_data->addItem(new $_sd_class($card, ["price_finder" => $this->price_finder, "basket" => $this->basket]));
+			if ($_pt && $_pt->getCode() === 'book') {
+				$this->structured_data->addItem(new BookStructuredData($card, ["price_finder" => $this->price_finder, "basket" => $this->basket]));
+			}
 		}
 
 		// Urceni typu obrazkove galerie: normal nebo with_variants

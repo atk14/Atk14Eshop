@@ -36,6 +36,20 @@ class Product extends \StructuredData\BaseElement {
 		return [];
 	}
 
+	// Returns additionalProperty entries from visible technical specifications.
+	// Book overrides this to return [] since additionalProperty is not a Book property.
+	protected function _getAdditionalProperties() {
+		$out = [];
+		foreach ($this->item->getTechnicalSpecifications(["visible" => true]) as $ts) {
+			$name = (string)$ts->getTechnicalSpecificationKey()->getKey();
+			$value = (string)$ts->getContent();
+			if (strlen($name) && strlen($value)) {
+				$out[] = ["@type" => "PropertyValue", "name" => $name, "value" => $value];
+			}
+		}
+		return $out;
+	}
+
 	function toArray() {
 		if (!$this->item->getFirstProduct()) {
 			return null;
@@ -68,19 +82,7 @@ class Product extends \StructuredData\BaseElement {
 		if ($arAry = (new AggregateRating($this->item))->toArray()) {
 			$out["aggregateRating"] = $arAry;
 		}
-		$additional_properties = [];
-		foreach ($this->item->getTechnicalSpecifications(["visible" => true]) as $ts) {
-			$name = (string)$ts->getTechnicalSpecificationKey()->getKey();
-			$value = (string)$ts->getContent();
-			if (strlen($name) && strlen($value)) {
-				$additional_properties[] = [
-					"@type" => "PropertyValue",
-					"name" => $name,
-					"value" => $value,
-				];
-			}
-		}
-		if ($additional_properties) {
+		if ($additional_properties = $this->_getAdditionalProperties()) {
 			$out["additionalProperty"] = $additional_properties;
 		}
 		return $out;

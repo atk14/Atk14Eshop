@@ -365,6 +365,13 @@ class TcStructuredData extends TcBase {
 		$this->assertEquals("978-80-000-1234-5", $out["isbn"]);
 	}
 
+	function test_book_has_no_additional_property() {
+		$card = $this->cards["book"];
+		\TechnicalSpecification::CreateForCard($card, "pocet_stran", "320");
+		$out = (new \StructuredData\Element\Book($card))->toArray();
+		$this->assertArrayNotHasKey("additionalProperty", $out);
+	}
+
 	function test_book_isbn_absent_when_no_technical_specification() {
 		$card = $this->cards["book"];
 		$book = new \StructuredData\Element\Book($card);
@@ -385,12 +392,23 @@ class TcStructuredData extends TcBase {
 		$this->assertArrayNotHasKey("brand", $out);
 	}
 
-	function test_product_type_is_product_for_non_book() {
+	// Product element is emitted for every card (including books) to feed Google Merchant Center.
+	// Book element is emitted additionally for book cards to feed Google Book rich results.
+
+	function test_product_element_for_non_book_card() {
 		$card = $this->cards["coffee"];
-		$product = new \StructuredData\Element\Product($card);
-		$out = $product->toArray();
+		$out = (new \StructuredData\Element\Product($card))->toArray();
 		$this->assertEquals("Product", $out["@type"]);
 		$this->assertArrayHasKey("sku", $out);
+	}
+
+	function test_product_element_for_book_card_has_sku_for_merchant_center() {
+		$card = $this->cards["book"];
+		$out = (new \StructuredData\Element\Product($card))->toArray();
+		$this->assertEquals("Product", $out["@type"]);
+		$this->assertArrayHasKey("sku", $out);
+		$this->assertArrayNotHasKey("author", $out);
+		$this->assertArrayNotHasKey("isbn", $out);
 	}
 
 	// --- helpers ---

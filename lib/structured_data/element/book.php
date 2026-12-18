@@ -23,6 +23,10 @@ class Book extends Product {
 		return [];
 	}
 
+	protected function _getAdditionalProperties() {
+		return [];
+	}
+
 	protected function _getCreatorFields() {
 		$authors = [];
 		$author_role = \CreatorRole::GetInstanceByCode("author");
