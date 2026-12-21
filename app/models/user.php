@@ -84,7 +84,30 @@ class User extends ApplicationModel{
 		if(isset($values["password"])){
 			$values["password"] = MyBlowfish::Filter($values["password"]);
 		}
-		return parent::setValues($values,$options);
+
+		// Kazdy region muze mit az jeden otevreny kosik tohoto uzivatele (unq_baskets_userid_regionid).
+		// Pred ulozenim zmen si pro kazdy z nich zapamatujeme, jake udaje by do nej zkopiroval
+		// (dosud nezmeneny) profil -- podle toho se po ulozeni pozna, jestli kosik v checkoutu
+		// rucne neupravil uzivatel sam (pak se nechava na pokoji, viz Basket::SyncAddressDataForUser()).
+		// Anonymni uzivatel (viz isAnonymous()) nema skutecny profil a kosiky by se mu neomylem
+		// nemely propojovat (stejna opatrnost jako napr. Basket::_getAddressOrDelivery()).
+		// Kontrola existence tabulky baskets je tu kvuli starym migracim (napr.
+		// db/migrations/0002_reset_admins_password_migration.php), ktere meni uzivatele jeste pred
+		// tim, nez databazova tabulka baskets vznikne (db/migrations/0107_baskets.sql).
+		$basket_table_exists = (bool)$this->dbmole->selectInt("SELECT (to_regclass('baskets') IS NOT NULL)::int");
+		$baskets = ($this->getId() && !$this->isAnonymous() && $basket_table_exists) ? Basket::FindAll("user_id",$this) : [];
+		$old_values_by_basket_id = [];
+		foreach($baskets as $basket){
+			$old_values_by_basket_id[$basket->getId()] = Basket::_GetValuesFromUserProfile($this,$basket->getDeliveryCountriesAllowed());
+		}
+
+		$out = parent::setValues($values,$options);
+
+		if($baskets){
+			Basket::SyncAddressDataForUser($this,$baskets,$old_values_by_basket_id);
+		}
+
+		return $out;
 	}
 
 	function isPasswordCorrect($password){

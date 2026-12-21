@@ -93,6 +93,127 @@ class TcBasket extends TcBase {
 		$basket->destroy();
 	}
 
+	/**
+	 * Zmena udaju v profilu uzivatele se ma promitnout do vsech jeho otevrenych kosiku (jeden na kazdy region),
+	 * pokud je v nich uzivatel jeste rucne neupravil behem checkoutu.
+	 */
+	function test_address_data_synced_from_user_profile(){
+		$rambo = $this->users["rambo"];
+
+		$CR = $this->regions["CR"];
+		$czechoslovakia = $this->regions["czechoslovakia"];
+
+		$basket_cr = Basket::CreateNewRecord4UserAndRegion($rambo,$CR);
+		$basket_cz = Basket::CreateNewRecord4UserAndRegion($rambo,$czechoslovakia);
+
+		$this->assertEquals("John",$basket_cr->g("delivery_firstname"));
+		$this->assertEquals("John",$basket_cz->g("delivery_firstname"));
+		$this->assertEquals("john@rambo.com",$basket_cr->g("email"));
+
+		// Zmena profilu -> oba (dosud nedotcene) kosiky se maji aktualizovat
+		$rambo->s(["firstname" => "Johnny", "email" => "johnny@rambo.com"]);
+
+		$basket_cr = Basket::FindById($basket_cr->getId());
+		$basket_cz = Basket::FindById($basket_cz->getId());
+
+		$this->assertEquals("Johnny",$basket_cr->g("delivery_firstname"));
+		$this->assertEquals("Johnny",$basket_cz->g("delivery_firstname"));
+		$this->assertEquals("johnny@rambo.com",$basket_cr->g("email"));
+		$this->assertEquals("johnny@rambo.com",$basket_cz->g("email"));
+
+		// Rucni uprava kosiku behem checkoutu (simulace CheckoutsController::set_billing_and_delivery_data())
+		$basket_cz->s(["delivery_firstname" => "Johnny Checkoutovy"]);
+
+		// Dalsi zmena profilu -> nedotceny kosik (CR) se aktualizuje, rucne upraveny (czechoslovakia) zustane na pokoji
+		$rambo->s(["firstname" => "Johnny2"]);
+
+		$basket_cr = Basket::FindById($basket_cr->getId());
+		$basket_cz = Basket::FindById($basket_cz->getId());
+
+		$this->assertEquals("Johnny2",$basket_cr->g("delivery_firstname"));
+		$this->assertEquals("Johnny Checkoutovy",$basket_cz->g("delivery_firstname"));
+
+		$basket_cr->destroy();
+		$basket_cz->destroy();
+	}
+
+	/**
+	 * Fakturacni a dorucovaci kontaktni udaje kosiku se pri zmene profilu posuzuji/aktualizuji nezavisle --
+	 * rucni uprava jedne skupiny v checkoutu nebrani aktualizaci druhe skupiny.
+	 */
+	function test_billing_and_delivery_data_synced_independently(){
+		$rambo = $this->users["rambo"];
+		$rambo->s(["vat_id" => "CZ99999999", "company_number" => "99999999"]); // ma vyplnene IC/DIC -> ma vyplnenou i fakturacni adresu
+
+		$basket = Basket::CreateNewRecord4UserAndRegion($rambo,$this->regions["CR"]);
+
+		$this->assertEquals("John",$basket->g("firstname"));
+		$this->assertEquals("John",$basket->g("delivery_firstname"));
+
+		// Rucni uprava pouze dorucovacich kontaktnich udaju v checkoutu
+		$basket->s(["delivery_firstname" => "John Checkoutovy"]);
+
+		// Zmena profilu -> fakturacni udaje (nedotcene) se aktualizuji, dorucovaci kontakt (rucne upraveny) zustane
+		$rambo->s(["firstname" => "Johnny"]);
+
+		$basket = Basket::FindById($basket->getId());
+		$this->assertEquals("Johnny",$basket->g("firstname"));
+		$this->assertEquals("John Checkoutovy",$basket->g("delivery_firstname"));
+
+		// Ted navic rucni uprava i fakturacni adresy -> uz jsou rucne upravene obe skupiny
+		$basket->s(["firstname" => "Johnny Checkoutovy"]);
+
+		// Dalsi zmena profilu -> ani jedna skupina se jiz neaktualizuje
+		$rambo->s(["firstname" => "Johnny2"]);
+
+		$basket = Basket::FindById($basket->getId());
+		$this->assertEquals("Johnny Checkoutovy",$basket->g("firstname"));
+		$this->assertEquals("John Checkoutovy",$basket->g("delivery_firstname"));
+
+		$basket->destroy();
+	}
+
+	/**
+	 * Dorucovaci kontaktni udaje (jmeno, telefon) a samotna dorucovaci adresa se pri zmene profilu
+	 * posuzuji/aktualizuji take nezavisle na sobe -- typicky kdyz je zvolene doruceni na vydejni
+	 * misto/box, ktere predvyplni a znepristupni jen samotnou adresu, ale kontaktni udaje zustavaji
+	 * editovatelne zakaznikem.
+	 */
+	function test_delivery_contact_and_delivery_address_synced_independently(){
+		$rambo = $this->users["rambo"]; // bez ulozene DeliveryAddress -> dorucovaci udaje se berou z profilu
+
+		$basket = Basket::CreateNewRecord4UserAndRegion($rambo,$this->regions["CR"]);
+
+		$this->assertEquals("John",$basket->g("delivery_firstname"));
+		$this->assertEquals("Street",$basket->g("delivery_address_street"));
+
+		// Simulace vyberu vydejniho mista/boxu -> predvyplni/znepristupni jen samotnou dorucovaci adresu
+		$basket->s(["delivery_address_street" => "Box - Namesti 1", "delivery_address_city" => "Brno"]);
+
+		// Zmena profilu -> dorucovaci kontakt (nedotceny) se aktualizuje, adresa (prevzata boxem) zustane
+		$rambo->s(["firstname" => "Johnny"]);
+
+		$basket = Basket::FindById($basket->getId());
+		$this->assertEquals("Johnny",$basket->g("delivery_firstname"));
+		$this->assertEquals("Box - Namesti 1",$basket->g("delivery_address_street"));
+		$this->assertEquals("Brno",$basket->g("delivery_address_city"));
+
+		// Ted naopak rucni uprava dorucovaciho kontaktu (napr. jine telefonni cislo pro doruceni)
+		$basket->s(["delivery_phone" => "+420999888777"]);
+
+		$rambo->s(["firstname" => "Johnny2", "lastname" => "Rambo2"]);
+
+		$basket = Basket::FindById($basket->getId());
+		// kontaktni skupina uz je rucne upravena (telefon) -> cela se neaktualizuje
+		$this->assertEquals("Johnny",$basket->g("delivery_firstname"));
+		$this->assertEquals("Rambo",$basket->g("delivery_lastname"));
+		$this->assertEquals("+420999888777",$basket->g("delivery_phone"));
+		// adresa je porad "zamrzla" od vyberu boxu
+		$this->assertEquals("Box - Namesti 1",$basket->g("delivery_address_street"));
+
+		$basket->destroy();
+	}
+
 	function test_getting_delivery_address_values(){
 		$basket = Basket::CreateNewRecord4UserAndRegion($this->users["kveta"],$this->regions["czechoslovakia"]);
 
