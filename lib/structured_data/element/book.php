@@ -23,6 +23,11 @@ class Book extends Product {
 		return [];
 	}
 
+	// Offers are handled by the Product element emitted alongside Book on the same page.
+	protected function _getOffersArray() {
+		return null;
+	}
+
 	protected function _getAdditionalProperties() {
 		return [];
 	}

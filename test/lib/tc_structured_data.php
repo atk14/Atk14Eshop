@@ -365,6 +365,12 @@ class TcStructuredData extends TcBase {
 		$this->assertEquals("978-80-000-1234-5", $out["isbn"]);
 	}
 
+	function test_book_has_no_offers() {
+		$card = $this->cards["book"];
+		$out = (new \StructuredData\Element\Book($card))->toArray();
+		$this->assertArrayNotHasKey("offers", $out);
+	}
+
 	function test_book_has_no_additional_property() {
 		$card = $this->cards["book"];
 		\TechnicalSpecification::CreateForCard($card, "pocet_stran", "320");

@@ -36,6 +36,15 @@ class Product extends \StructuredData\BaseElement {
 		return [];
 	}
 
+	// Returns the offers array, or null when not applicable.
+	// Book overrides this to return null since offers is handled by the Product element.
+	protected function _getOffersArray() {
+		$offers = count($this->item->getProducts()) > 1
+			? new AggregateOffer($this->item, $this->options)
+			: new Offer($this->item, $this->options);
+		return $offers->toArray();
+	}
+
 	// Returns additionalProperty entries from visible technical specifications.
 	// Book overrides this to return [] since additionalProperty is not a Book property.
 	protected function _getAdditionalProperties() {
@@ -71,12 +80,7 @@ class Product extends \StructuredData\BaseElement {
 			$out["image"] = array_map(function ($i) { return (new ImageObject($i))->toArray(); }, $_images);
 		}
 		$out += $this->_getBrandField();
-		if (count($this->item->getProducts())>1) {
-			$offers = new AggregateOffer($this->item, $this->options);
-		} else {
-			$offers = new Offer($this->item, $this->options);
-		}
-		if ($offersAry = $offers->toArray()) {
+		if ($offersAry = $this->_getOffersArray()) {
 			$out["offers"] = $offersAry;
 		}
 		if ($arAry = (new AggregateRating($this->item))->toArray()) {
