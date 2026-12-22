@@ -11,7 +11,7 @@
 				<div class="h5 footer__links-heading"><a href="{"contact"|link_to_page}">{t}Kontakt{/t}</a></div>
 				<address>
 					<p>
-						{"app.name.official"|system_parameter}<br>
+						{$current_region->getApplicationOfficialName()}<br>
 						{!$eshop->getAddress()|h|nl2br}<br>
 						{!$eshop->getAddressCountry()|to_country_name}
 					</p>

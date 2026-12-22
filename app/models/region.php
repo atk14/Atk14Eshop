@@ -8,7 +8,8 @@ class Region extends ApplicationModel implements Translatable, Rankable {
 			"name",
 			"short_name",
 			"application_name",
-			"application_long_name",
+			"application_long_name", // a.k.a. application_official_name
+			"application_yours_name",
 			"terms_and_conditions_attachment_url",
 		];
 	}
@@ -144,16 +145,27 @@ class Region extends ApplicationModel implements Translatable, Rankable {
 		return $name->truncate(3,["omission" => ""])->upper()->trim()->toString();
 	}
 
-	function getApplicationName(){
-		($out = parent::getApplicationName()) ||
-		($out = SystemParameter::ContentOn("app.name.short")) ||
+	function getApplicationName($lang = null){
+		($out = parent::getApplicationName($lang)) ||
+		($out = SystemParameter::ContentOn("app.name")) ||
 		($out = ATK14_APPLICATION_NAME);
 		return $out;
 	}
 
-	function getApplicationLongName(){
-		($out = parent::getApplicationLongName()) ||
-		($out = SystemParameter::ContentOn("app.name")) ||
+	function getApplicationLongName($lang = null){
+		($out = parent::getApplicationLongName($lang)) ||
+		($out = SystemParameter::ContentOn("app.name.official")) ||
+		($out = ATK14_APPLICATION_NAME);
+		return $out;
+	}
+
+	function getApplicationOfficialName($lang = null){
+		return $this->getApplicationLongName($lang);
+	}
+
+	function getApplicationYoursName($lang = null){
+		($out = parent::getApplicationYoursName($lang)) ||
+		($out = SystemParameter::ContentOn("app.name.yours")) ||
 		($out = ATK14_APPLICATION_NAME);
 		return $out;
 	}

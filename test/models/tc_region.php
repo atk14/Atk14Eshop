@@ -30,7 +30,20 @@ class TcRegion extends TcBase {
 		$langs = $region->getLanguages(array("as_objects" => true));
 		$this->assertEquals(array("cs","en"),$langs);
 
-		foreach(["app.contact.email" => "john@test.com","app.name" => "TEST LONG NAME","app.name.short" => "TEST NAME"] as $code => $content){
+		foreach([
+			"app.contact.email" => "john@test.com",
+			"app.name" => "TEST NAME",
+			"app.name.official" => "TEST OFFICIAL NAME",
+			"app.name.short" => "TEST SHORT NAME",
+			"app.name.yours" => "TEST YOURS NAME"
+		] as $code => $content){
+			if($sp = SystemParameter::GetInstanceByCode($code)){
+				$sp->s([
+					"system_parameter_type_id" => SystemParameterType::FindByCode("string"),
+					"content" => $content,
+				]);
+				continue;
+			}
 			SystemParameter::CreateNewRecord([
 				"code" => $code,
 				"system_parameter_type_id" => SystemParameterType::FindByCode("string"),
@@ -39,22 +52,45 @@ class TcRegion extends TcBase {
 		}
 		//
 		$this->assertEquals("TEST NAME",$region->getApplicationName());
-		$this->assertEquals("TEST LONG NAME",$region->getApplicationLongName());
+		$this->assertEquals("TEST OFFICIAL NAME",$region->getApplicationLongName());
+		$this->assertEquals("TEST OFFICIAL NAME",$region->getApplicationOfficialName());
+		$this->assertEquals("TEST YOURS NAME",$region->getApplicationYoursName());
 		$this->assertEquals("john@test.com",$region->getEmail());
 
 		$region->s([
-			"application_name_en" => "Test_name",
-			"application_name_cs" => "Test_name",
+			"application_name_en" => "Test_name_en",
+			"application_name_cs" => "Test_name_cs",
 
-			"application_long_name_en" => "Test_long_name",
-			"application_long_name_cs" => "Test_long_name",
+			"application_long_name_en" => "Test_long_name_en",
+			"application_long_name_cs" => "Test_long_name_cs",
+
+			"application_yours_name_en" => "Test_yours_name_en",
+			"application_yours_name_cs" => "Test_yours_name_cs",
 
 			"email" => "test@email.com",
 		]);
 		//
-		$this->assertEquals("Test_name",$region->getApplicationName());
-		$this->assertEquals("Test_long_name",$region->getApplicationLongName());
+		$this->assertEquals("Test_name_en",$region->getApplicationName());
+		$this->assertEquals("Test_long_name_en",$region->getApplicationLongName());
+		$this->assertEquals("Test_long_name_en",$region->getApplicationOfficialName());
+		$this->assertEquals("Test_yours_name_en",$region->getApplicationYoursName());
 		$this->assertEquals("test@email.com",$region->getEmail());
+
+		$lang = "cs";
+		Atk14Locale::Initialize($lang);
+
+		$this->assertEquals("Test_name_cs",$region->getApplicationName());
+		$this->assertEquals("Test_long_name_cs",$region->getApplicationLongName());
+		$this->assertEquals("Test_long_name_cs",$region->getApplicationOfficialName());
+		$this->assertEquals("Test_yours_name_cs",$region->getApplicationYoursName());
+
+		$this->assertEquals("Test_name_en",$region->getApplicationName("en"));
+		$this->assertEquals("Test_long_name_en",$region->getApplicationLongName("en"));
+		$this->assertEquals("Test_long_name_en",$region->getApplicationOfficialName("en"));
+		$this->assertEquals("Test_yours_name_en",$region->getApplicationYoursName("en"));
+
+		$lang = "en";
+		Atk14Locale::Initialize($lang);
 	}
 
 	function test_GetCountries(){

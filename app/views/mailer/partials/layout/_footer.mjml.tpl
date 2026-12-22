@@ -31,7 +31,7 @@
 							<!--[if mso | IE]><table role="presentation" border="0" cellpadding="0" cellspacing="0" width="550"><tr><td width="275" valign="top"><![endif]-->
 							<div class="column-half" style="{$footer_column_style}">
 								<p style="{$footer_text_style}">
-									<a href="{!$region->getDefaultUrl()}" style="{$footer_link_style}">{"app.name.official"|system_parameter}</a><br>
+									<a href="{!$region->getDefaultUrl()}" style="{$footer_link_style}">{$region->getApplicationOfficialName()}</a><br>
 									{if $eshop}
 									{$eshop->getAddressStreet()}<br>
 									{if $eshop->getAddressStreet2()}

@@ -8,7 +8,7 @@
     
 		{placeholder for="extra_message"}
 
-		<p>{t name="app.name.yours"|system_parameter escape=no}Krásný den přeje<br><br>%1{/t}</p>
+		<p>{t name=$region->getApplicationYoursName() escape=no}Krásný den přeje<br><br>%1{/t}</p>
     
     </mj-text>
   </mj-column>
