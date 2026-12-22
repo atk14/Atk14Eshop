@@ -70,7 +70,7 @@ class UsersController extends ApplicationController{
 				$login_changed = true;
 			}
 			$d["updated_by_user_id"] = $this->logged_user;
-			$this->logged_user->s($d);
+			$this->logged_user->s($d,["sync_baskets" => true]);
 
 			$this->flash->success($login_changed ? sprintf(_("Your account data has been updated. Next time you should sign-in with login name <em>%s</em>."),h($d["email"])) : _("Your account data has been updated"));
 			$this->_redirect_to("detail");

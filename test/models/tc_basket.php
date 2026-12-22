@@ -94,6 +94,43 @@ class TcBasket extends TcBase {
 	}
 
 	/**
+	 * Synchronizace kosiku z User::setValues() je ve vychozim stavu vypnuta -- zapina se az explicitne
+	 * pres option "sync_baskets" (viz UsersController::edit()).
+	 */
+	function test_sync_baskets_option_defaults_to_off(){
+		$rambo = $this->users["rambo"];
+
+		$basket = Basket::CreateNewRecord4UserAndRegion($rambo,$this->regions["CR"]);
+		$this->assertEquals("John",$basket->g("delivery_firstname"));
+
+		// Zmena profilu bez explicitniho zapnuti synchronizace -> kosik se neaktualizuje
+		$rambo->s(["firstname" => "Johnny"]);
+
+		$basket = Basket::FindById($basket->getId());
+		$this->assertEquals("John",$basket->g("delivery_firstname"));
+
+		$basket->destroy();
+	}
+
+	/**
+	 * Explicitni zapnuti option "sync_baskets" funguje -- viz i test_address_data_synced_from_user_profile()
+	 * a dalsi testy nize, ktere s touto option pracuji od zacatku na cistem uzivateli.
+	 */
+	function test_sync_baskets_option_enabled_explicitly_works(){
+		$john_doe = $this->users["john_doe"];
+
+		$basket = Basket::CreateNewRecord4UserAndRegion($john_doe,$this->regions["CR"]);
+		$this->assertEquals("John",$basket->g("delivery_firstname"));
+
+		$john_doe->s(["firstname" => "Jonathan"],["sync_baskets" => true]);
+
+		$basket = Basket::FindById($basket->getId());
+		$this->assertEquals("Jonathan",$basket->g("delivery_firstname"));
+
+		$basket->destroy();
+	}
+
+	/**
 	 * Zmena udaju v profilu uzivatele se ma promitnout do vsech jeho otevrenych kosiku (jeden na kazdy region),
 	 * pokud je v nich uzivatel jeste rucne neupravil behem checkoutu.
 	 */
@@ -111,7 +148,7 @@ class TcBasket extends TcBase {
 		$this->assertEquals("john@rambo.com",$basket_cr->g("email"));
 
 		// Zmena profilu -> oba (dosud nedotcene) kosiky se maji aktualizovat
-		$rambo->s(["firstname" => "Johnny", "email" => "johnny@rambo.com"]);
+		$rambo->s(["firstname" => "Johnny", "email" => "johnny@rambo.com"],["sync_baskets" => true]);
 
 		$basket_cr = Basket::FindById($basket_cr->getId());
 		$basket_cz = Basket::FindById($basket_cz->getId());
@@ -125,7 +162,7 @@ class TcBasket extends TcBase {
 		$basket_cz->s(["delivery_firstname" => "Johnny Checkoutovy"]);
 
 		// Dalsi zmena profilu -> nedotceny kosik (CR) se aktualizuje, rucne upraveny (czechoslovakia) zustane na pokoji
-		$rambo->s(["firstname" => "Johnny2"]);
+		$rambo->s(["firstname" => "Johnny2"],["sync_baskets" => true]);
 
 		$basket_cr = Basket::FindById($basket_cr->getId());
 		$basket_cz = Basket::FindById($basket_cz->getId());
@@ -154,7 +191,7 @@ class TcBasket extends TcBase {
 		$basket->s(["delivery_firstname" => "John Checkoutovy"]);
 
 		// Zmena profilu -> fakturacni udaje (nedotcene) se aktualizuji, dorucovaci kontakt (rucne upraveny) zustane
-		$rambo->s(["firstname" => "Johnny"]);
+		$rambo->s(["firstname" => "Johnny"],["sync_baskets" => true]);
 
 		$basket = Basket::FindById($basket->getId());
 		$this->assertEquals("Johnny",$basket->g("firstname"));
@@ -164,7 +201,7 @@ class TcBasket extends TcBase {
 		$basket->s(["firstname" => "Johnny Checkoutovy"]);
 
 		// Dalsi zmena profilu -> ani jedna skupina se jiz neaktualizuje
-		$rambo->s(["firstname" => "Johnny2"]);
+		$rambo->s(["firstname" => "Johnny2"],["sync_baskets" => true]);
 
 		$basket = Basket::FindById($basket->getId());
 		$this->assertEquals("Johnny Checkoutovy",$basket->g("firstname"));
@@ -191,7 +228,7 @@ class TcBasket extends TcBase {
 		$basket->s(["delivery_address_street" => "Box - Namesti 1", "delivery_address_city" => "Brno"]);
 
 		// Zmena profilu -> dorucovaci kontakt (nedotceny) se aktualizuje, adresa (prevzata boxem) zustane
-		$rambo->s(["firstname" => "Johnny"]);
+		$rambo->s(["firstname" => "Johnny"],["sync_baskets" => true]);
 
 		$basket = Basket::FindById($basket->getId());
 		$this->assertEquals("Johnny",$basket->g("delivery_firstname"));
@@ -201,7 +238,7 @@ class TcBasket extends TcBase {
 		// Ted naopak rucni uprava dorucovaciho kontaktu (napr. jine telefonni cislo pro doruceni)
 		$basket->s(["delivery_phone" => "+420999888777"]);
 
-		$rambo->s(["firstname" => "Johnny2", "lastname" => "Rambo2"]);
+		$rambo->s(["firstname" => "Johnny2", "lastname" => "Rambo2"],["sync_baskets" => true]);
 
 		$basket = Basket::FindById($basket->getId());
 		// kontaktni skupina uz je rucne upravena (telefon) -> cela se neaktualizuje
