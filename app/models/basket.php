@@ -31,46 +31,130 @@ class Basket extends BasketOrOrder {
 			"region_id" => $region
 		],$options);
 
-		$update_ar = [];
-		$delivery_countries_allowed = $basket->getDeliveryCountriesAllowed();
 		$user = $basket->getUser();
 
 		if($user){
-			$update_ar["email"] = $user->g("email");
-
-			// Dorucovaci adresa
-			if($da = DeliveryAddress::GetMostRecentRecord($user,$delivery_countries_allowed)){
-				// pouzita jest posledni dorucovaci adresa
-				foreach(self::GetAddressFields(["phone" => true, "note" => true]) as $k => $req){
-					$update_ar["delivery_$k"] = $da->g("$k");
-				}
-			}elseif(in_array($user->getAddressCountry(),$delivery_countries_allowed)){
-				// pouzita jest fakturacni adresa
-				foreach(self::GetAddressFields(["phone" => true, "note" => false]) as $k => $req){
-					$update_ar["delivery_$k"] = $user->g("$k");
-				}
+			$values = self::_GetValuesFromUserProfile($user,$basket->getDeliveryCountriesAllowed());
+			$update_ar = $values["delivery_contact"] + $values["delivery_address"] + $values["billing"];
+			if($update_ar){
+				$basket->s($update_ar);
 			}
-
-			// !! Fakturacni adresu nastavime, kdyz ma uzivatel vyplnene IC nebo DIC nebo je v dorucovaci adrese neco jineho nez ve fakturacni adrese
-			$addresses_differ = false;
-			foreach(self::GetAddressFields(["company_data" => false, "phone" => false, "note" => false]) as $k => $req){
-				if(!array_key_exists("delivery_$k",$update_ar) || (string)$update_ar["delivery_$k"]!==(string)$user->g("$k")){
-					$addresses_differ = true;
-					break;
-				}
-			}
-			if($user->g("vat_id") || $user->g("local_vat_id") || $user->g("company_number") || $addresses_differ){
-				foreach(self::GetAddressFields(["company_data" => true, "phone" => false]) as $k => $req){
-					$update_ar["$k"] = $user->g("$k");
-				}
-			}
-		}
-
-		if($update_ar){
-			$basket->s($update_ar);
 		}
 
 		return $basket;
+	}
+
+	/**
+	 * Tato dorucovaci policka zustavaji editovatelna zakaznikem i pri doruceni na vydejni misto/box,
+	 * kdy zbytek dorucovaci adresy predvyplni (a znepristupni) samotne vydejni misto -- viz
+	 * CheckoutsController::set_billing_and_delivery_data() a Basket::deliveryAddressEditableByUser().
+	 */
+	const DELIVERY_CONTACT_FIELDS = ["firstname","lastname","phone"];
+
+	/**
+	 * Vraci udaje, ktere by se do kosiku zkopirovaly z profilu uzivatele, rozdelene do 3 nezavislych skupin
+	 *
+	 * Kazdou z techto skupin si uzivatel muze behem checkoutu upravit nezavisle na ostatnich
+	 * (viz CheckoutsController::set_billing_and_delivery_data()):
+	 *  - "billing": fakturacni adresa (+ IC/DIC)
+	 *  - "delivery_contact": e-mail a kontaktni udaje pro doruceni (jmeno, telefon) -- tyto zustavaji
+	 *    editovatelne zakaznikem, i kdyz dorucovaci adresu samotnou predvyplni vydejni misto/box
+	 *  - "delivery_address": samotna dorucovaci adresa (ulice, mesto, ...), kterou pri doruceni
+	 *    na vydejni misto/box predvyplni a znepristupni samotne vydejni misto
+	 *
+	 * Pouziva se jak pri vytvoreni noveho kosiku (viz CreateNewRecord4UserAndRegion()), tak pri dodatecne
+	 * synchronizaci existujicich kosiku se zmenenym profilem uzivatele (viz User::setValues()).
+	 */
+	static function _GetValuesFromUserProfile($user,$delivery_countries_allowed){
+		if(is_object($delivery_countries_allowed) && is_a($delivery_countries_allowed,"Region")){
+			$delivery_countries_allowed = $delivery_countries_allowed->getDeliveryCountries();
+		}
+
+		$billing_values = [];
+		$delivery_contact_values = [
+			"email" => $user->g("email"),
+		];
+		$delivery_address_values = [];
+
+		// Dorucovaci adresa (kontaktni udaje + samotna adresa)
+		if($da = DeliveryAddress::GetMostRecentRecord($user,$delivery_countries_allowed)){
+			// pouzita jest posledni dorucovaci adresa
+			$delivery_fields = self::GetAddressFields(["phone" => true, "note" => true]);
+			$source = $da;
+		}elseif(in_array($user->getAddressCountry(),$delivery_countries_allowed)){
+			// pouzita jest fakturacni adresa
+			$delivery_fields = self::GetAddressFields(["phone" => true, "note" => false]);
+			$source = $user;
+		}else{
+			$delivery_fields = [];
+			$source = null;
+		}
+
+		foreach($delivery_fields as $k => $req){
+			$key = "delivery_$k";
+			if(in_array($k,self::DELIVERY_CONTACT_FIELDS)){
+				$delivery_contact_values[$key] = $source->g("$k");
+			}else{
+				$delivery_address_values[$key] = $source->g("$k");
+			}
+		}
+
+		// !! Fakturacni adresu nastavime, kdyz ma uzivatel vyplnene IC nebo DIC nebo je v dorucovaci adrese neco jineho nez ve fakturacni adrese
+		$delivery_values = $delivery_contact_values + $delivery_address_values;
+		$addresses_differ = false;
+		foreach(self::GetAddressFields(["company_data" => false, "phone" => false, "note" => false]) as $k => $req){
+			if(!array_key_exists("delivery_$k",$delivery_values) || (string)$delivery_values["delivery_$k"]!==(string)$user->g("$k")){
+				$addresses_differ = true;
+				break;
+			}
+		}
+		if($user->g("vat_id") || $user->g("local_vat_id") || $user->g("company_number") || $addresses_differ){
+			foreach(self::GetAddressFields(["company_data" => true, "phone" => false]) as $k => $req){
+				$billing_values["$k"] = $user->g("$k");
+			}
+		}
+
+		return [
+			"billing" => $billing_values,
+			"delivery_contact" => $delivery_contact_values,
+			"delivery_address" => $delivery_address_values,
+		];
+	}
+
+	/**
+	 * Synchronizuje adresni udaje vsech otevrenych kosiku uzivatele s jeho (nove ulozenym) profilem
+	 *
+	 * Kazda ze 3 skupin vracenych _GetValuesFromUserProfile() se posuzuje a aktualizuje nezavisle --
+	 * pokud uzivatel behem checkoutu rucne upravil napr. jen dorucovaci adresu (nebo mu ji predvyplnilo
+	 * vybrane vydejni misto/box), kontaktni dorucovaci udaje i fakturacni adresa se pri zmene profilu
+	 * preci jen aktualizuji (a naopak). Viz User::setValues().
+	 */
+	static function SyncAddressDataForUser($user,$baskets,$old_values_by_basket_id){
+		foreach($baskets as $basket){
+			$new_values = self::_GetValuesFromUserProfile($user,$basket->getDeliveryCountriesAllowed());
+			$old_values = isset($old_values_by_basket_id[$basket->getId()]) ? $old_values_by_basket_id[$basket->getId()] : array_fill_keys(array_keys($new_values),[]);
+
+			$values_to_update = [];
+			foreach($new_values as $group => $group_values){
+				$old_group_values = isset($old_values[$group]) ? $old_values[$group] : [];
+				if(self::_ValuesUnchangedByUser($basket,$old_group_values)){
+					$values_to_update += $group_values;
+				}
+			}
+
+			if($values_to_update){
+				$basket->s($values_to_update);
+			}
+		}
+	}
+
+	protected static function _ValuesUnchangedByUser($basket,$values){
+		foreach($values as $k => $v){
+			if((string)$basket->g("$k")!==(string)$v){
+				return false;
+			}
+		}
+		return true;
 	}
 
 	static function GetDummyBasket($region = null,$user = null, $currency = null){

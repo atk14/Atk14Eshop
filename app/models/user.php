@@ -81,10 +81,38 @@ class User extends ApplicationModel{
 	 *	// or $rambo->s("password","secret123");
 	 */
 	function setValues($values,$options = array()){
+		$options += [
+			"sync_baskets" => false,
+		];
+		$sync_baskets = $options["sync_baskets"];
+		unset($options["sync_baskets"]);
+
 		if(isset($values["password"])){
 			$values["password"] = MyBlowfish::Filter($values["password"]);
 		}
-		return parent::setValues($values,$options);
+
+		// Kazdy region muze mit az jeden otevreny kosik tohoto uzivatele (unq_baskets_userid_regionid).
+		// Synchronizace je ve vychozim stavu VYPNUTA (option "sync_baskets") -- zapina se jen explicitne
+		// tam, kde to dava smysl (napr. UsersController::edit() ve verejnem namespace), aby se nerozjela
+		// nekontrolovane pri kazde uprave uzivatele odkudkoliv (admin, API, importy, migrace, ...).
+		// Pred ulozenim zmen si pro kazdy kosik zapamatujeme, jake udaje by do nej zkopiroval (dosud
+		// nezmeneny) profil -- podle toho se po ulozeni pozna, jestli kosik v checkoutu rucne neupravil
+		// uzivatel sam (pak se nechava na pokoji, viz Basket::SyncAddressDataForUser()).
+		// Anonymni uzivatel (viz isAnonymous()) nema skutecny profil a kosiky by se mu neomylem
+		// nemely propojovat (stejna opatrnost jako napr. Basket::_getAddressOrDelivery()).
+		$baskets = ($sync_baskets && $this->getId() && !$this->isAnonymous()) ? Basket::FindAll("user_id",$this) : [];
+		$old_values_by_basket_id = [];
+		foreach($baskets as $basket){
+			$old_values_by_basket_id[$basket->getId()] = Basket::_GetValuesFromUserProfile($this,$basket->getDeliveryCountriesAllowed());
+		}
+
+		$out = parent::setValues($values,$options);
+
+		if($baskets){
+			Basket::SyncAddressDataForUser($this,$baskets,$old_values_by_basket_id);
+		}
+
+		return $out;
 	}
 
 	function isPasswordCorrect($password){
