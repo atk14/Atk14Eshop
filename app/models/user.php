@@ -137,7 +137,12 @@ class User extends ApplicationModel{
 		return
 			$this->isActive() &&
 			strlen((string)$this->getEmail())>0 &&
-			!$this->isSuperAdmin();
+			!$this->isSuperAdmin() &&
+			!in_array($this->getId(),[
+				self::ID_SUPERADMIN,
+				self::ID_ANONYMOUS,
+				self::ID_ROBOT,
+			]);
 	}
 
 	function toString(){ return (string)$this->getName(); }
